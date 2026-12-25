@@ -4,7 +4,7 @@ const source = await readFile(new URL('../src/main.jsx', import.meta.url), 'utf8
 const requiredMarkers = [
   'Skip to chat',
   'aria-live="polite"',
-  'aria-label="Ask ElectroChat a product question"',
+  'aria-label="Ask ElectroChat AI a product question"',
   'role="dialog"',
   'aria-modal="true"',
   'aria-labelledby="account-dialog-title"',

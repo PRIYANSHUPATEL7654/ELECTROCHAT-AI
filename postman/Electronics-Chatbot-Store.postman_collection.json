@@ -1,5 +1,5 @@
 {
-  "info": {"name": "Electronics Chatbot Store", "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"},
+  "info": {"name": "ElectroChat AI", "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"},
   "variable": [{"key":"baseUrl","value":"http://localhost:8000"},{"key":"adminKey","value":""}],
   "item": [
     {"name":"Health","request":{"method":"GET","url":"{{baseUrl}}/health"}},

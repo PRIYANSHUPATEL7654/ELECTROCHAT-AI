@@ -4,7 +4,7 @@ from mcp.server.fastmcp import FastMCP
 
 API_URL = os.getenv("STORE_API_URL", "http://localhost:8000").rstrip("/")
 ADMIN_API_KEY = os.getenv("STORE_ADMIN_API_KEY")
-mcp = FastMCP("Electronics Chatbot Store")
+mcp = FastMCP("ElectroChat AI")
 
 async def call(path: str, method: str = "GET", payload: dict | None = None, admin: bool = False):
     if admin and not ADMIN_API_KEY:

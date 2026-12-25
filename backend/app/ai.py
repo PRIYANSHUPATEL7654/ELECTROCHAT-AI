@@ -397,7 +397,7 @@ def ask_gemini(
     )
 
     instructions = (
-        "You are ElectroChat, a helpful electronics store assistant. "
+        "You are ElectroChat AI, a helpful electronics store assistant. "
         "Answer using only results returned by catalog tools. "
         "Always call a tool for product questions. "
         "Never invent product facts. "

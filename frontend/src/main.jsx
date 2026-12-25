@@ -56,7 +56,7 @@ class AppErrorBoundary extends React.Component {
     return (
       <main className="grid min-h-screen place-items-center bg-slate-50 p-6">
         <section role="alert" className="w-full max-w-md rounded-3xl bg-white p-8 text-center shadow-xl">
-          <p className="text-sm font-bold uppercase tracking-wider text-red-600">ElectroChat needs a refresh</p>
+          <p className="text-sm font-bold uppercase tracking-wider text-red-600">ElectroChat AI needs a refresh</p>
           <h1 className="mt-2 text-2xl font-bold text-slate-900">Something went wrong</h1>
           <p className="mt-3 text-sm leading-6 text-slate-600">The page encountered an unexpected display error. Refresh to safely restart the storefront.</p>
           <button type="button" onClick={() => window.location.reload()} className="mt-6 rounded-xl bg-indigo-600 px-5 py-3 font-bold text-white hover:bg-indigo-700">Refresh storefront</button>
@@ -102,7 +102,7 @@ const productToForm = product => ({
 })
 
 const initial = {
-  answer: 'Hi! I’m ElectroChat. Ask me about phones, laptops, headphones, prices, stock, or recommendations.',
+  answer: 'Hi! I’m ElectroChat AI. Ask me about phones, laptops, headphones, prices, stock, or recommendations.',
   products: [],
   suggestions: [
     'Show me phones',
@@ -227,7 +227,7 @@ function AccountModal({close, token, onAuthenticated, onLogout}) {
         <div className="flex items-start justify-between">
           <div>
             <p className="text-sm font-bold text-indigo-600">CUSTOMER ACCOUNT</p>
-            <h2 id="account-dialog-title" className="mt-1 text-2xl font-bold">{token ? 'Your orders' : 'Sign in to ElectroChat'}</h2>
+            <h2 id="account-dialog-title" className="mt-1 text-2xl font-bold">{token ? 'Your orders' : 'Sign in to ElectroChat AI'}</h2>
           </div>
           <button onClick={close} className="text-2xl text-slate-400">×</button>
         </div>
@@ -448,7 +448,7 @@ function ActivityIndicator({message}) {
           <div className="min-w-0 flex-1">
             <div className="flex items-center gap-2">
               <span className="text-xs font-bold text-slate-800">
-                ElectroChat
+                ElectroChat AI
               </span>
 
               <span className="flex items-center gap-1">
@@ -688,7 +688,7 @@ function Storefront() {
           </div>
 
           <div>
-            <p className="font-bold">ElectroChat</p>
+            <p className="font-bold">ElectroChat AI</p>
             <p className="text-xs text-slate-500">
               Smart shopping, simple answers
             </p>
@@ -810,7 +810,7 @@ function Storefront() {
           <div className="flex items-center justify-between border-b border-slate-200/70 px-5 py-4">
             <div>
               <h2 id="assistant-heading" className="font-bold">
-                ElectroChat assistant
+                ElectroChat AI assistant
               </h2>
 
               <p className="flex items-center gap-1.5 text-xs text-emerald-600">
@@ -927,7 +927,7 @@ function Storefront() {
             <div className="flex gap-2 rounded-2xl bg-white p-2 shadow-inner">
 
               <input
-                aria-label="Ask ElectroChat a product question"
+                aria-label="Ask ElectroChat AI a product question"
                 value={input}
                 onChange={event => setInput(event.target.value)}
                 onKeyDown={event => {
@@ -1425,7 +1425,7 @@ function Admin() {
             </span>
 
             <span>
-              <span className="block font-bold">ElectroChat</span>
+              <span className="block font-bold">ElectroChat AI</span>
               <span className="block text-xs text-slate-400">
                 Admin command center
               </span>

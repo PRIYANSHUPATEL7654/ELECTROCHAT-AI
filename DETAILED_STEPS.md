@@ -7,7 +7,7 @@ These steps are written for Windows first, with macOS/Linux alternatives where c
 1. Open PowerShell or Command Prompt and enter the project folder:
 
 ```powershell
-cd "C:\path\to\electronics-chatbot-store"
+cd "C:\path\to\electrochat-ai"
 cd backend
 ```
 
@@ -58,7 +58,7 @@ The first startup creates the SQLite tables and inserts exactly 50 products. Kee
 1. Open a second terminal and enter the frontend folder:
 
 ```powershell
-cd "C:\path\to\electronics-chatbot-store\frontend"
+cd "C:\path\to\electrochat-ai\frontend"
 ```
 
 2. Install JavaScript packages and start Vite:
@@ -194,7 +194,7 @@ The included `render.yaml` can also be used as a starting point for a Blueprint 
 2. Open a third terminal:
 
 ```powershell
-cd "C:\path\to\electronics-chatbot-store\mcp-server"
+cd "C:\path\to\electrochat-ai\mcp-server"
 python -m venv .venv
 .venv\Scripts\activate
 python -m pip install -r requirements.txt
@@ -226,7 +226,7 @@ Example Windows configuration shape:
   "mcpServers": {
     "electronics-store": {
       "command": "C:\\Users\\YourName\\AppData\\Local\\Programs\\Python\\Python312\\python.exe",
-      "args": ["C:\\Projects\\electronics-chatbot-store\\mcp-server\\mcp_server.py"],
+      "args": ["C:\\Projects\\electrochat-ai\\mcp-server\\mcp_server.py"],
       "env": {
         "STORE_API_URL": "http://localhost:8000",
         "STORE_ADMIN_API_KEY": "<paste-the-private-backend-admin-key>"

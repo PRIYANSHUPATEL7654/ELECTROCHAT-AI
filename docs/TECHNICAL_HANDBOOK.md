@@ -2,7 +2,7 @@
 
 ## Purpose
 
-ElectroChat is a zero-cost electronics storefront with a grounded product assistant, customer accounts, carts, demo-only checkout, local document retrieval, admin operations, automation, auditability, and deployment guardrails.
+ElectroChat AI is a zero-cost electronics storefront with a grounded product assistant, customer accounts, carts, demo-only checkout, local document retrieval, admin operations, automation, auditability, and deployment guardrails.
 
 ## Architecture
 

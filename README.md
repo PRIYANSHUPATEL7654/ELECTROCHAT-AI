@@ -1,6 +1,6 @@
-# Electronics Chatbot Store
+# ElectroChat AI
 
-Electronics Chatbot Store is a complete student-friendly full-stack application for live product questions and ordering. Customers chat with a catalog assistant, see matching product cards, and place orders. Store administrators can add, edit, delete, and inspect products and orders.
+ElectroChat AI is a complete student-friendly full-stack application for live product questions and ordering. Customers chat with a catalog assistant, see matching product cards, and place orders. Store administrators can add, edit, delete, and inspect products and orders.
 
 ## Features
 
@@ -33,7 +33,7 @@ The browser calls the backend directly. The backend owns product, order, stock, 
 ## Folder structure
 
 ```text
-electronics-chatbot-store/
+electrochat-ai/
 ├── backend/
 │   ├── app/
 │   │   ├── config.py
@@ -58,7 +58,7 @@ electronics-chatbot-store/
 │   ├── mcp_server.py
 │   └── requirements.txt
 ├── postman/
-│   └── Electronics-Chatbot-Store.postman_collection.json
+│   └── ElectroChat-AI.postman_collection.json
 ├── docker-compose.yml
 ├── render.yaml
 ├── .env.example

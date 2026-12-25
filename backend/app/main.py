@@ -110,7 +110,7 @@ async def lifespan(_: FastAPI):
 
 
 app = FastAPI(
-    title="Electronics Chatbot Store API",
+    title="ElectroChat AI API",
     version="1.0.0",
     lifespan=lifespan,
 )
