@@ -84,10 +84,20 @@ def main() -> None:
             if not category_switch_ok:
                 failures.append("category switch laptop -> phones")
 
+            invalid_token = client.post(
+                "/chat",
+                headers={"Authorization": "Bearer expired-token"},
+                json={"message": "show me phones"},
+            )
+            invalid_token_ok = invalid_token.status_code == 401 and "Invalid or expired token" in invalid_token.json()["detail"]
+            print(f"EVAL invalid token rejected safely: {'PASS' if invalid_token_ok else 'FAIL'}")
+            if not invalid_token_ok:
+                failures.append("invalid token rejected safely")
+
         engine.dispose()
 
-        total = len(cases) + 2
-        score = passed + int(follow_up_ok) + int(category_switch_ok)
+        total = len(cases) + 3
+        score = passed + int(follow_up_ok) + int(category_switch_ok) + int(invalid_token_ok)
         print(f"EVALUATION_SCORE {score}/{total} ({score / total:.0%})")
         assert not failures, failures
 

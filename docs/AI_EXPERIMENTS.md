@@ -273,3 +273,9 @@ Existing behavior includes Gemini function calling for product search, lookup, a
 - Change: route deterministic catalog intent from the current request only; retain context only for the Gemini prompt. Replace document-level auto-scroll with chat-panel-local scrolling triggered by message changes.
 - Verification: frontend production build passed; accessibility contract passed; demo-payment safety contract passed; `git diff --check` passed. The project virtual-environment evaluation runner was started but hung during app startup and was stopped without touching production data, so a live AI accuracy claim is intentionally not made from that run.
 - Expected result: a new `show me phones` request returns only phone products even after a laptop request, and scrolling the outer page no longer gets pulled back by the assistant's activity animation.
+# Experiment 034 - Expired chat-session recovery
+
+- Hypothesis: stale browser authentication state, rather than assistant intent logic, caused repeated chat failures after one token rejection.
+- Change: retry one failed chat turn without the expired customer token after clearing local customer-session state and the stale conversation ID.
+- Safety: the backend continues to reject invalid credentials with HTTP 401; recovery is client-side and does not weaken protected order or account endpoints.
+- Expected result: a visitor with an expired token receives the requested catalog answer instead of needing a page refresh or manual sign-out.

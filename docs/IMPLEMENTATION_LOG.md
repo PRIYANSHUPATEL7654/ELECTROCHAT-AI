@@ -102,3 +102,9 @@
 - Root causes: the frontend auto-scroll effect depended on the rotating activity-message index and called `scrollIntoView`, which can scroll the page itself; the backend passed the full conversation transcript into deterministic category detection, allowing an older category to win.
 - Fix: the chat list now owns scrolling through a `scrollTo` call on its own overflow container and the effect runs only when messages change. The current user request is now used for catalog intent/fallback routing while conversation context remains available to Gemini.
 - Regression coverage: added a laptop-to-phones conversation switch case to `backend/tests/test_ai_evaluation.py`; frontend build, accessibility contract, payment-safety contract, and diff checks passed. The isolated Python evaluation runner could not complete in this workspace because its application startup hung, so no result is claimed for that runner.
+# 2026-12-24 - Expired customer-session recovery
+
+- Reported regression: chat could show `Invalid or expired token` on the first turn and remain unusable afterward.
+- Root cause: the browser persisted `customerToken`, but chat attached it to every request without recovering when the optional-user API rejected an expired token.
+- Fix: on a chat 401 with a customer token, the storefront removes only the customer session token, resets the conversation ID, and retries the same request once as a guest. Valid authenticated sessions and order flows remain unchanged.
+- Regression coverage: added an invalid-token API contract case; the frontend build and existing safety/accessibility contracts remain required before deployment.

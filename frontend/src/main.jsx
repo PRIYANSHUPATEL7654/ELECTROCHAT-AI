@@ -602,9 +602,9 @@ function Storefront() {
     setBusy(true)
 
     try {
-      const chatRequest = id => request('/chat', {
+      const chatRequest = (id, token = authToken) => request('/chat', {
         method: 'POST',
-        headers: authToken ? {Authorization: `Bearer ${authToken}`} : {},
+        headers: token ? {Authorization: `Bearer ${token}`} : {},
         body: JSON.stringify({
           message: messageText,
           conversation_id: id,
@@ -621,6 +621,14 @@ function Storefront() {
         if (err.status === 404 && conversationId) {
           setConversationId(null)
           result = await chatRequest(null)
+        } else if (err.status === 401 && authToken) {
+          // A browser may retain a token after its server-side session expires.
+          // Clear only that customer session and retry this read-only chat turn
+          // as a guest so one stale token cannot strand the assistant.
+          localStorage.removeItem('customerToken')
+          setAuthToken('')
+          setConversationId(null)
+          result = await chatRequest(null, '')
         } else {
           throw err
         }
