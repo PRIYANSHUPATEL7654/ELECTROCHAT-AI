@@ -119,6 +119,13 @@
 - Reported regression: after asking for cheapest products, later requests such as `cheapest phone and costliest laptop` kept returning the earlier earbuds.
 - Root cause: the conversation follow-up shortcut ran whenever it saw `cheapest`/`lowest price`, even when the new message explicitly named a category. The all-category request also used a global six-item limit instead of selecting one item per category.
 - Fix: explicit category requests now bypass prior-card cheaper/expensive shortcuts. Added one-per-category selection for `all/every/each category` price requests and recognized `costliest`/`highest priced` wording.
+
+# 2026-12-25 - Robust multi-category clause parsing
+
+- Reported failure: a request containing comma-separated clauses and a final conjunction, such as `highest priced phone, lowest priced laptop, mid range watch, best camera and highest capacity power bank`, collapsed to a single accessory result.
+- Root cause: the previous splitter only accepted conjunction-separated chunks when every chunk already contained a category; comma-separated categories and the `power bank` phrase were not segmented.
+- Fix: split at recognized category anchors using the nearest comma/conjunction, add watch and power-bank category aliases, and resolve grounded mid-range and power-bank-capacity queries before generic text search.
+- Verification: isolated catalog evaluation now includes a five-category regression covering highest phone, lowest laptop, mid-range smartwatch, best camera, and highest-capacity power bank.
 - Regression coverage: added the exact two-turn cheapest/all-categories then phone/laptop sequence to the deterministic evaluation.
 # 2026-12-24 - Explicit-only conversation memory
 

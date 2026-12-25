@@ -129,6 +129,32 @@ def main() -> None:
             if not multi_intent_ok:
                 failures.append("multi-intent laptop + phone pricing")
 
+            complex_multi_intent = client.post(
+                "/chat",
+                json={
+                    "message": (
+                        "now show me the highest priced phone, lowest priced laptop, "
+                        "mid range watch, best camera and highest capacity power bank "
+                        "having lowest price"
+                    )
+                },
+            )
+            complex_body = complex_multi_intent.json()
+            complex_products = complex_body.get("products", [])
+            complex_categories = {product["category"] for product in complex_products}
+            complex_names = {product["name"] for product in complex_products}
+            complex_multi_intent_ok = (
+                complex_multi_intent.status_code == 200
+                and {"Phones", "Laptops", "Smartwatches", "Cameras", "Accessories"}.issubset(complex_categories)
+                and "PixelPeak Ultra" in complex_names
+                and "ThinkLite 15" in complex_names
+                and "UrbanWatch 2" in complex_names
+                and "PowerBank Pro 20K" in complex_names
+            )
+            print(f"EVAL complex five-category request: {'PASS' if complex_multi_intent_ok else 'FAIL'}")
+            if not complex_multi_intent_ok:
+                failures.append("complex five-category request")
+
             explicit_category_follow_up = client.post("/conversations").json()
             first_cheapest = client.post(
                 "/chat",
@@ -159,8 +185,8 @@ def main() -> None:
 
         engine.dispose()
 
-        total = len(cases) + 6
-        score = passed + int(follow_up_ok) + int(independent_ok) + int(category_switch_ok) + int(invalid_token_ok) + int(multi_intent_ok) + int(category_follow_up_ok)
+        total = len(cases) + 7
+        score = passed + int(follow_up_ok) + int(independent_ok) + int(category_switch_ok) + int(invalid_token_ok) + int(multi_intent_ok) + int(complex_multi_intent_ok) + int(category_follow_up_ok)
         print(f"EVALUATION_SCORE {score}/{total} ({score / total:.0%})")
         assert not failures, failures
 

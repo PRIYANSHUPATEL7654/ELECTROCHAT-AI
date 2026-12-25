@@ -102,12 +102,16 @@ CATEGORY_ALIASES = {
     "earbuds": "Earbuds",
     "smartwatch": "Smartwatches",
     "smartwatches": "Smartwatches",
+    "watch": "Smartwatches",
+    "watches": "Smartwatches",
     "smart watch": "Smartwatches",
     "smart watches": "Smartwatches",
     "camera": "Cameras",
     "cameras": "Cameras",
     "accessory": "Accessories",
     "accessories": "Accessories",
+    "power bank": "Accessories",
+    "power banks": "Accessories",
 }
 
 
@@ -170,21 +174,45 @@ def detect_sort_order(message: str) -> str:
 
 
 def split_multi_intent_request(message: str) -> list[str]:
-    """Split only clearly independent catalog clauses.
+    """Split independent catalog clauses around category anchors.
 
-    A conjunction such as "phones and laptops" is two catalog requests, while
-    "phones in stock and under 30000" is one request with two constraints.
-    Requiring a category on both sides keeps the latter intact.
+    Users commonly combine clauses with commas and a final ``and``:
+    ``highest priced phone, lowest priced laptop, best camera and watch``.
+    Splitting the whole sentence on conjunctions loses the category context
+    when one chunk contains several comma-separated clauses. Instead, each
+    recognized category starts a clause at the nearest comma/conjunction before
+    it. A single-category request remains untouched, so constraints such as
+    ``phones in stock and under 30000`` still behave as one query.
     """
-    parts = [part.strip(" ,") for part in re.split(r"\s+(?:and|also)\s+", message, flags=re.IGNORECASE)]
-    if len(parts) < 2:
-        return [message.strip()]
+    normalized = message.strip()
+    aliases = sorted(CATEGORY_ALIASES, key=len, reverse=True)
+    category_pattern = re.compile(
+        r"(?<![a-z])(?:" + "|".join(re.escape(alias) for alias in aliases) + r")(?![a-z])",
+        flags=re.IGNORECASE,
+    )
+    matches = list(category_pattern.finditer(normalized))
+    if len(matches) < 2:
+        return [normalized]
 
-    category_parts = [detect_category(part) for part in parts]
-    if all(category_parts):
-        return [part for part in parts if part]
+    starts = [0]
+    for match in matches[1:]:
+        prefix = normalized[:match.start()]
+        delimiters = list(re.finditer(r"(?:,|\band\b|\balso\b)", prefix, flags=re.IGNORECASE))
+        if delimiters:
+            starts.append(delimiters[-1].end())
+        else:
+            starts.append(match.start())
 
-    return [message.strip()]
+    clauses: list[str] = []
+    for index, start in enumerate(starts):
+        end = starts[index + 1] if index + 1 < len(starts) else len(normalized)
+        clause = normalized[start:end].strip(" ,")
+        clause = re.sub(r"^(?:and|also)\s+", "", clause, flags=re.IGNORECASE)
+        clause = re.sub(r"\s+(?:and|also)$", "", clause, flags=re.IGNORECASE)
+        if clause and detect_category(clause):
+            clauses.append(clause)
+
+    return clauses if len(clauses) == len(matches) else [normalized]
 
 
 def explicitly_requests_conversation_context(message: str) -> bool:
@@ -624,6 +652,7 @@ def answer_with_fallback(
         for term in (
             "recommend",
             "suggest",
+            "best",
             "best for",
             "suitable for",
             "good for",
@@ -690,6 +719,66 @@ def answer_with_fallback(
                 )
             return " ".join(answer_parts), [product["id"]]
 
+    # Resolve structured catalog attributes before the generic text search.
+    # The demo catalog stores capacity in product descriptions, so this is a
+    # grounded extraction rather than an LLM guess.
+    if (
+        category == "Accessories"
+        and "power bank" in normalized
+        and "capacity" in normalized
+    ):
+        capacity_candidates = search_products(
+            db,
+            query="power bank",
+            category="Accessories",
+            min_stock=1 if requires_stock else None,
+            limit=50,
+        )
+
+        def capacity_value(product: dict[str, Any]) -> int:
+            text = f"{product['name']} {product['description']}"
+            match = re.search(r"(\d[\d,]*)\s*mAh", text, flags=re.IGNORECASE)
+            return int(match.group(1).replace(",", "")) if match else -1
+
+        capacity_candidates.sort(
+            key=lambda product: (-capacity_value(product), product["price"])
+        )
+        if capacity_candidates:
+            product = capacity_candidates[0]
+            return (
+                f"The highest-capacity power bank is {product['name']} at "
+                f"₹{product['price']:,.0f}, with {product['stock']} units in stock. "
+                f"It provides {capacity_value(product):,}mAh capacity.",
+                [product["id"]],
+            )
+
+    if category and re.search(r"\bmid[ -]?range\b", normalized):
+        mid_range_candidates = search_products(
+            db,
+            category=category,
+            min_stock=1 if requires_stock else None,
+            limit=50,
+        )
+        if mid_range_candidates:
+            ordered = sorted(mid_range_candidates, key=lambda product: product["price"])
+            median_price = ordered[(len(ordered) - 1) // 2]["price"]
+            product = min(
+                ordered,
+                key=lambda item: (abs(item["price"] - median_price), item["price"]),
+            )
+            category_label = {
+                "Smartwatches": "smartwatch",
+                "Headphones": "headphones",
+                "Earbuds": "earbuds",
+                "Accessories": "accessory",
+            }.get(category, category.lower().rstrip("s"))
+            return (
+                f"A mid-range {category_label} option is "
+                f"{product['name']} at ₹{product['price']:,.0f}, with "
+                f"{product['stock']} units in stock.",
+                [product["id"]],
+            )
+
     recommendation_request = recommendation_intent
 
     if recommendation_request:
@@ -746,7 +835,7 @@ def answer_with_fallback(
 
         ranked = sorted(
             ((recommendation_score(product), product) for product in recommendation_pool),
-            key=lambda item: (item[0][0], -item[1]["price"]),
+            key=lambda item: (item[0][0], item[1]["price"]),
             reverse=True,
         )[:3]
         if ranked:

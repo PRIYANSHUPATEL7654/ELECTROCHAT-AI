@@ -295,3 +295,10 @@ Existing behavior includes Gemini function calling for product search, lookup, a
 - Hypothesis: implicit history reuse was causing unrelated new questions to inherit old product cards.
 - Change: only build the Gemini context prompt and prior-product shortcut when the user explicitly references prior results or the conversation. All other turns use the current request as the complete intent.
 - Expected result: asking for phones after headphones returns phones, while `which is cheaper among these phones?` intentionally compares the prior phone results.
+
+# Experiment 038 - Five-category clause extraction
+
+- Query: `now show me the highest priced phone, lowest priced laptop, mid range watch, best camera and highest capacity power bank having lowest price`.
+- Failure: category detection saw the first category and generic search returned only the final accessory match.
+- Change: category-anchor splitting handles commas and final conjunctions; `watch` and `power bank` aliases are recognized; mid-range selection uses the category median price; power-bank capacity is extracted from grounded `mAh` descriptions.
+- Expected result: one response contains phone, laptop, smartwatch, camera, and accessory results, including PixelPeak Ultra, ThinkLite 15, UrbanWatch 2, and PowerBank Pro 20K.
