@@ -22,7 +22,7 @@ logger = logging.getLogger(__name__)
 # Keep the total request inside the storefront's 15-second client budget. The
 # SDK defaults to several retries, which made an unavailable Gemini endpoint
 # delay the deterministic catalog fallback for nearly a minute.
-GEMINI_TIMEOUT_SECONDS = 6
+GEMINI_TIMEOUT_SECONDS = 4
 MAX_INTERACTION_ROUNDS = 3
 
 
