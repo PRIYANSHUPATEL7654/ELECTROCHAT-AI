@@ -2,7 +2,7 @@
 
 ## Baseline
 
-- Repository: `C:\MY DATA\GITHUB DATA\ELECTRONICS CHATBOT STORE`
+- Repository: `C:\MY DATA\GITHUB DATA\ELECTROCHAT AI`
 - Working branch: `feature/electrochat-ai-automation`
 - Existing uncommitted changes are preserved in backend AI/database/main/dependencies and frontend styling/entry files.
 - A timestamped local checkpoint exists outside the repository.
