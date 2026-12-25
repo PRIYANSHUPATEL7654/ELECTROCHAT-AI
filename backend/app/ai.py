@@ -758,6 +758,7 @@ def answer_with_fallback(
 def answer_chat(
     db: Session,
     message: str,
+    context_message: str | None = None,
 ) -> tuple[str, list[int]]:
 
     knowledge_hits = retrieve_documents(db, message, top_k=2)
@@ -775,7 +776,7 @@ def answer_chat(
         return answer_with_fallback(db, message)
 
     try:
-        return ask_gemini(message)
+        return ask_gemini(context_message or message)
 
     except Exception:
         logger.exception(

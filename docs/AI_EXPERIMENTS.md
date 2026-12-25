@@ -267,3 +267,9 @@ Existing behavior includes Gemini function calling for product search, lookup, a
 - Verification: application startup logs were clean; previously recorded API, frontend safety/accessibility, build, performance, concurrency, and deterministic AI checks remain passing.
 - Limitation: the newest browser pass is not certified until a browser surface with access to the host-local ports is available.
 - Verification: isolated test passed with the cheaper phone returned at ₹21,999; browser follow-up path was rechecked after the fix.
+# Experiment 033 - Category switch and viewport scroll regression
+
+- Hypothesis: a prior category in the transcript and an activity-animation-triggered `scrollIntoView` were causing the observed laptop answers and page jumps.
+- Change: route deterministic catalog intent from the current request only; retain context only for the Gemini prompt. Replace document-level auto-scroll with chat-panel-local scrolling triggered by message changes.
+- Verification: frontend production build passed; accessibility contract passed; demo-payment safety contract passed; `git diff --check` passed. The project virtual-environment evaluation runner was started but hung during app startup and was stopped without touching production data, so a live AI accuracy claim is intentionally not made from that run.
+- Expected result: a new `show me phones` request returns only phone products even after a laptop request, and scrolling the outer page no longer gets pulled back by the assistant's activity animation.

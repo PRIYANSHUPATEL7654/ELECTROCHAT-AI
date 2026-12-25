@@ -65,10 +65,30 @@ def main() -> None:
             if not follow_up_ok:
                 failures.append("conversational cheaper follow-up")
 
+            category_switch = client.post("/conversations").json()
+            client.post(
+                "/chat",
+                json={"conversation_id": category_switch["id"], "message": "show budget laptops"},
+            )
+            switched = client.post(
+                "/chat",
+                json={"conversation_id": category_switch["id"], "message": "show me phones"},
+            )
+            switched_body = switched.json()
+            category_switch_ok = (
+                switched.status_code == 200
+                and switched_body["products"]
+                and all(product["category"] == "Phones" for product in switched_body["products"])
+            )
+            print(f"EVAL category switch laptop -> phones: {'PASS' if category_switch_ok else 'FAIL'}")
+            if not category_switch_ok:
+                failures.append("category switch laptop -> phones")
+
         engine.dispose()
 
-        total = len(cases) + 1
-        print(f"EVALUATION_SCORE {passed + int(follow_up_ok)}/{total} ({(passed + int(follow_up_ok)) / total:.0%})")
+        total = len(cases) + 2
+        score = passed + int(follow_up_ok) + int(category_switch_ok)
+        print(f"EVALUATION_SCORE {score}/{total} ({score / total:.0%})")
         assert not failures, failures
 
 

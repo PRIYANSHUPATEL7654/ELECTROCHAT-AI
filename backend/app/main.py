@@ -1003,7 +1003,7 @@ def chat(
             )
             product_ids = [chosen.id]
         else:
-            answer, product_ids = answer_chat(db, contextual_message)
+            answer, product_ids = answer_chat(db, payload.message, contextual_message)
     elif prior_product_ids and any(term in normalized_message for term in ("expensive", "highest price", "most expensive")):
         prior_products = list(db.scalars(select(Product).where(Product.id.in_(prior_product_ids))).all())
         chosen = max(prior_products, key=lambda product: product.price) if prior_products else None
@@ -1014,9 +1014,9 @@ def chat(
             )
             product_ids = [chosen.id]
         else:
-            answer, product_ids = answer_chat(db, contextual_message)
+            answer, product_ids = answer_chat(db, payload.message, contextual_message)
     else:
-        answer, product_ids = answer_chat(db, contextual_message)
+        answer, product_ids = answer_chat(db, payload.message, contextual_message)
 
     conversation.messages.append(
         ConversationMessage(role="user", content=payload.message)

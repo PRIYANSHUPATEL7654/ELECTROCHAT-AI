@@ -510,6 +510,7 @@ function Storefront() {
   const [catalogError, setCatalogError] = useState('')
 
   const messagesEndRef = useRef(null)
+  const messagesPanelRef = useRef(null)
   const busyRef = useRef(false)
 
   function requestOrder(product) {
@@ -533,11 +534,16 @@ function Storefront() {
   }
 
   useEffect(() => {
-    messagesEndRef.current?.scrollIntoView({
+    const panel = messagesPanelRef.current
+    if (!panel) return
+
+    // Scroll only the chat list, never the document. This prevents a new
+    // activity tick from pulling the storefront viewport back to the chat.
+    panel.scrollTo({
+      top: panel.scrollHeight,
       behavior: 'smooth',
-      block: 'end',
     })
-  }, [messages, busy, activityIndex])
+  }, [messages])
 
   useEffect(() => {
     if (!busy) {
@@ -848,7 +854,7 @@ function Storefront() {
             </span>
           </div>
 
-          <div aria-live="polite" aria-label="Chat messages" className="flex-1 space-y-5 overflow-y-auto p-5">
+          <div ref={messagesPanelRef} aria-live="polite" aria-label="Chat messages" className="flex-1 space-y-5 overflow-y-auto p-5">
 
             {messages.map((message, index) => {
               const isUser = message.role === 'user'
