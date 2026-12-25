@@ -689,8 +689,8 @@ function Storefront() {
         Skip to chat
       </a>
 
-      <header className="mx-auto flex max-w-7xl items-center justify-between px-5 py-5">
-        <div className="flex items-center gap-3">
+      <header className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-5 py-5">
+        <div className="flex min-w-0 items-center gap-3">
           <div className="grid h-11 w-11 place-items-center rounded-2xl bg-slate-950 text-xl text-white">
             ⚡
           </div>
@@ -718,9 +718,9 @@ function Storefront() {
         </button>
       </header>
 
-      <main className="mx-auto grid max-w-7xl gap-6 px-5 pb-10 lg:grid-cols-[minmax(0,1.08fr)_minmax(0,1.2fr)]">
+      <main className="mx-auto grid max-w-7xl gap-6 px-5 pb-10 xl:items-end xl:grid-cols-[minmax(0,1.08fr)_minmax(0,1.2fr)]">
 
-        <section className="min-w-0 flex flex-col justify-center py-8 lg:py-20">
+        <section className="min-w-0 flex flex-col justify-center py-8 xl:pt-20 xl:pb-0">
           <p className="mb-4 w-fit rounded-full bg-indigo-100 px-3 py-1 text-sm font-semibold text-indigo-700">
             LIVE PRODUCT Q&A + ORDERS
           </p>
@@ -784,7 +784,7 @@ function Storefront() {
           </div>
         </section>
 
-        <section id="storefront-chat" aria-labelledby="assistant-heading" className="glass min-w-0 flex min-h-[650px] flex-col overflow-hidden rounded-[2rem] border border-white/80 shadow-2xl lg:mt-12 lg:h-[calc(100vh-10rem)] lg:min-h-0 lg:max-h-[860px]">
+        <section id="storefront-chat" aria-labelledby="assistant-heading" className="glass min-w-0 flex min-h-[650px] flex-col overflow-hidden rounded-[2rem] border border-white/80 shadow-2xl xl:h-[calc(100vh-10rem)] xl:min-h-0 xl:max-h-[860px]">
 
           {compareSelection.length > 0 && (
             <div className="border-b border-indigo-100 bg-indigo-50 px-5 py-3">
