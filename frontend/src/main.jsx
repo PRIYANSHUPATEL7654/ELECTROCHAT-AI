@@ -760,7 +760,7 @@ function Storefront() {
             {catalogError ? (
               <p className="rounded-xl bg-red-50 p-3 text-sm text-red-600">Could not load the catalog: {catalogError}</p>
             ) : (
-              <div aria-label="All products" className="grid h-[420px] gap-3 overflow-y-auto pr-1 sm:grid-cols-2">
+              <div aria-label="All products" className="grid h-[420px] auto-rows-max content-start items-start gap-3 overflow-y-auto pr-1 sm:grid-cols-2">
                 {catalogProducts.map(product => (
                   <ProductCard
                     key={product.id}
@@ -881,7 +881,7 @@ function Storefront() {
                   </div>
 
                   {message.products?.length > 0 && (
-                    <div className="mt-3 grid max-h-[460px] gap-3 overflow-y-auto pr-1 sm:grid-cols-2">
+                    <div className="mt-3 grid max-h-[460px] auto-rows-max content-start items-start gap-3 overflow-y-auto pr-1 sm:grid-cols-2">
                       {message.products.map(product => (
                         <ProductCard
                           key={product.id}
