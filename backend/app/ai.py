@@ -136,6 +136,8 @@ def detect_sort_order(message: str) -> str:
         "descending",
         "highest price",
         "highest priced",
+        "costliest",
+        "costliest first",
         "highest to lowest",
         "high to low",
         "most expensive",
@@ -149,6 +151,7 @@ def detect_sort_order(message: str) -> str:
         "ascending",
         "lowest price",
         "lowest priced",
+        "cheapest priced",
         "lowest to highest",
         "low to high",
         "cheapest",
@@ -182,6 +185,40 @@ def split_multi_intent_request(message: str) -> list[str]:
         return [part for part in parts if part]
 
     return [message.strip()]
+
+
+def explicitly_requests_conversation_context(message: str) -> bool:
+    """Return true only when the user explicitly points to prior context."""
+    normalized = message.lower()
+    return any(
+        phrase in normalized
+        for phrase in (
+            "above product",
+            "above products",
+            "above result",
+            "above results",
+            "above conversation",
+            "previous product",
+            "previous products",
+            "previous result",
+            "previous results",
+            "earlier product",
+            "earlier products",
+            "earlier result",
+            "earlier results",
+            "these products",
+            "these results",
+            "those products",
+            "those results",
+            "among these",
+            "among those",
+            "just discussed",
+            "from the products we discussed",
+            "from our conversation",
+            "from the conversation",
+            "in the conversation",
+        )
+    )
 
 
 def product_dict(product: Product) -> dict[str, Any]:
@@ -734,6 +771,30 @@ def answer_with_fallback(
         limit=6,
     )
 
+    all_categories_request = category is None and any(
+        phrase in normalized
+        for phrase in (
+            "all categories",
+            "every category",
+            "each category",
+            "from all category",
+            "from every category",
+        )
+    )
+    if all_categories_request and sort_by in {"price_asc", "price_desc"}:
+        category_rows = db.scalars(select(Product.category).distinct()).all()
+        products = []
+        for product_category in category_rows:
+            category_result = search_products(
+                db,
+                category=product_category,
+                min_stock=1 if requires_stock else None,
+                sort_by=sort_by,
+                limit=1,
+            )
+            products.extend(category_result)
+        products.sort(key=lambda product: product["price"], reverse=sort_by == "price_desc")
+
     if not products:
 
         scope = category.lower() if category else "products"
@@ -746,9 +807,9 @@ def answer_with_fallback(
 
     else:
 
-        scope = (
-            category.lower()
-            if category
+        scope = category.lower() if category else (
+            "one product from each category"
+            if all_categories_request
             else "matching products"
         )
 

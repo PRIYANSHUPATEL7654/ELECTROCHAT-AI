@@ -284,3 +284,14 @@ Existing behavior includes Gemini function calling for product search, lookup, a
 - Query: `show highest priced laptops and lowest priced phones`.
 - Change: split only when every conjunction-separated clause contains a recognized product category; route each clause through the existing grounded catalog logic and merge product IDs without duplicates.
 - Expected result: one response contains two independently filtered sections and cards from both categories. Single-category requests with multiple constraints remain unsplit.
+# Experiment 036 - Fresh category intent beats prior product memory
+
+- Reproduction: ask for cheapest products from all categories, then ask for the cheapest phone and costliest laptop.
+- Failure: the second request returned the prior cheapest earbuds because the conversational comparison shortcut ran before new category routing.
+- Fix: named categories take precedence over prior comparison context; all-category price queries select one cheapest/costliest product per catalog category.
+- Expected result: the first turn returns one product from each category, and the second returns phone and laptop cards only.
+# Experiment 037 - Stateless-by-default conversational routing
+
+- Hypothesis: implicit history reuse was causing unrelated new questions to inherit old product cards.
+- Change: only build the Gemini context prompt and prior-product shortcut when the user explicitly references prior results or the conversation. All other turns use the current request as the complete intent.
+- Expected result: asking for phones after headphones returns phones, while `which is cheaper among these phones?` intentionally compares the prior phone results.

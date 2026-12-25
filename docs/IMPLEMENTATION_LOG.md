@@ -114,3 +114,14 @@
 - Fix: added conservative multi-intent splitting when each clause has its own recognizable category. Each clause is evaluated independently, then answers and product IDs are combined in order. Constraint conjunctions such as `phones in stock and under 30000` remain a single request.
 - Scope: catalog, stock, price, category, recommendation, and product-detail questions remain grounded in the live database; unsupported general-knowledge questions are still answered only when Gemini is configured and otherwise disclose catalog scope.
 - Regression coverage: added a deterministic multi-intent evaluation requiring both Laptops and Phones plus independent ascending/descending qualifiers.
+# 2026-12-24 - Explicit category precedence over conversational comparisons
+
+- Reported regression: after asking for cheapest products, later requests such as `cheapest phone and costliest laptop` kept returning the earlier earbuds.
+- Root cause: the conversation follow-up shortcut ran whenever it saw `cheapest`/`lowest price`, even when the new message explicitly named a category. The all-category request also used a global six-item limit instead of selecting one item per category.
+- Fix: explicit category requests now bypass prior-card cheaper/expensive shortcuts. Added one-per-category selection for `all/every/each category` price requests and recognized `costliest`/`highest priced` wording.
+- Regression coverage: added the exact two-turn cheapest/all-categories then phone/laptop sequence to the deterministic evaluation.
+# 2026-12-24 - Explicit-only conversation memory
+
+- Requested behavior: every new question must be independent unless the user explicitly refers to above products or the earlier conversation.
+- Fix: conversation history and prior-product comparison shortcuts are now enabled only for explicit references such as `among these`, `above products`, `previous results`, or `from our conversation`. New requests otherwise route from the current message alone.
+- Regression coverage: added an independent headphones-to-phones turn and updated the explicit cheaper follow-up to say `among these phones`.

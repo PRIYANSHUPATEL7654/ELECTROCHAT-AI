@@ -53,7 +53,7 @@ def main() -> None:
             )
             follow_up = client.post(
                 "/chat",
-                json={"conversation_id": conversation["id"], "message": "which one is cheaper?"},
+                json={"conversation_id": conversation["id"], "message": "which one is cheaper among these phones?"},
             )
             follow_up_ok = (
                 first.status_code == 200
@@ -64,6 +64,25 @@ def main() -> None:
             print(f"EVAL conversational cheaper follow-up: {'PASS' if follow_up_ok else 'FAIL'}")
             if not follow_up_ok:
                 failures.append("conversational cheaper follow-up")
+
+            independent_conversation = client.post("/conversations").json()
+            client.post(
+                "/chat",
+                json={"conversation_id": independent_conversation["id"], "message": "show me headphones"},
+            )
+            independent_turn = client.post(
+                "/chat",
+                json={"conversation_id": independent_conversation["id"], "message": "show me phones"},
+            )
+            independent_body = independent_turn.json()
+            independent_ok = (
+                independent_turn.status_code == 200
+                and independent_body["products"]
+                and all(product["category"] == "Phones" for product in independent_body["products"])
+            )
+            print(f"EVAL independent turn ignores prior category: {'PASS' if independent_ok else 'FAIL'}")
+            if not independent_ok:
+                failures.append("independent turn ignores prior category")
 
             category_switch = client.post("/conversations").json()
             client.post(
@@ -110,10 +129,38 @@ def main() -> None:
             if not multi_intent_ok:
                 failures.append("multi-intent laptop + phone pricing")
 
+            explicit_category_follow_up = client.post("/conversations").json()
+            first_cheapest = client.post(
+                "/chat",
+                json={
+                    "conversation_id": explicit_category_follow_up["id"],
+                    "message": "show me cheapest products from all categories",
+                },
+            )
+            second_cheapest = client.post(
+                "/chat",
+                json={
+                    "conversation_id": explicit_category_follow_up["id"],
+                    "message": "show me cheapest phone and costliest laptop",
+                },
+            )
+            second_body = second_cheapest.json()
+            second_categories = {product["category"] for product in second_body.get("products", [])}
+            category_follow_up_ok = (
+                first_cheapest.status_code == 200
+                and len({product["category"] for product in first_cheapest.json().get("products", [])}) >= 7
+                and second_cheapest.status_code == 200
+                and {"Phones", "Laptops"}.issubset(second_categories)
+                and "ClearCall TWS" not in second_body["answer"]
+            )
+            print(f"EVAL explicit category follow-up overrides prior cheapest cards: {'PASS' if category_follow_up_ok else 'FAIL'}")
+            if not category_follow_up_ok:
+                failures.append("explicit category follow-up overrides prior cheapest cards")
+
         engine.dispose()
 
-        total = len(cases) + 4
-        score = passed + int(follow_up_ok) + int(category_switch_ok) + int(invalid_token_ok) + int(multi_intent_ok)
+        total = len(cases) + 6
+        score = passed + int(follow_up_ok) + int(independent_ok) + int(category_switch_ok) + int(invalid_token_ok) + int(multi_intent_ok) + int(category_follow_up_ok)
         print(f"EVALUATION_SCORE {score}/{total} ({score / total:.0%})")
         assert not failures, failures
 

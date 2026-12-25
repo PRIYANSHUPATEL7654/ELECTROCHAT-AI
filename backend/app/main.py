@@ -70,6 +70,7 @@ from .auth import require_customer
 from .knowledge import decode_file_content, ingest_document, ingest_file, retrieve_documents
 from .seed import seed_products
 from .ai import answer_chat
+from .ai import explicitly_requests_conversation_context
 from .ai import product_dict
 from .automation import execute_low_stock_monitor, scheduler_loop
 from .audit import record_audit
@@ -976,8 +977,9 @@ def chat(
         db.flush()
 
     recent_messages = conversation.messages[-6:]
+    use_conversation_context = explicitly_requests_conversation_context(payload.message)
     contextual_message = payload.message
-    if recent_messages:
+    if recent_messages and use_conversation_context:
         history = "\n".join(
             f"{message.role}: {message.content}"
             for message in recent_messages
@@ -992,8 +994,10 @@ def chat(
         ),
         [],
     )
+    if not use_conversation_context:
+        prior_product_ids = []
     normalized_message = payload.message.lower()
-    if prior_product_ids and any(term in normalized_message for term in ("cheaper", "lowest price", "cheapest")):
+    if use_conversation_context and prior_product_ids and any(term in normalized_message for term in ("cheaper", "lowest price", "cheapest")):
         prior_products = list(db.scalars(select(Product).where(Product.id.in_(prior_product_ids))).all())
         chosen = min(prior_products, key=lambda product: product.price) if prior_products else None
         if chosen:
@@ -1004,7 +1008,7 @@ def chat(
             product_ids = [chosen.id]
         else:
             answer, product_ids = answer_chat(db, payload.message, contextual_message)
-    elif prior_product_ids and any(term in normalized_message for term in ("expensive", "highest price", "most expensive")):
+    elif use_conversation_context and prior_product_ids and any(term in normalized_message for term in ("expensive", "highest price", "highest priced", "costliest", "most expensive")):
         prior_products = list(db.scalars(select(Product).where(Product.id.in_(prior_product_ids))).all())
         chosen = max(prior_products, key=lambda product: product.price) if prior_products else None
         if chosen:
