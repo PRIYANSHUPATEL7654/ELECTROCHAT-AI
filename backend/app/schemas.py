@@ -58,7 +58,7 @@ class ProductRead(ProductBase):
     @classmethod
     def map_metadata_column(cls, value):
         if hasattr(value, "metadata_json"):
-            return {
+            value = {
                 field_name: (
                     getattr(value, "metadata_json", None)
                     if field_name == "metadata"
@@ -66,6 +66,23 @@ class ProductRead(ProductBase):
                 )
                 for field_name in cls.model_fields
             }
+
+        # Older databases may contain NULL JSON columns even though newer
+        # responses expose stable collection types. Normalize those rows at
+        # the API boundary instead of requiring a destructive data migration.
+        if isinstance(value, dict):
+            for field_name in (
+                "features",
+                "highlights",
+                "compatibility",
+                "advantages",
+                "limitations",
+            ):
+                if value.get(field_name) is None:
+                    value[field_name] = []
+            for field_name in ("specifications", "metadata"):
+                if value.get(field_name) is None:
+                    value[field_name] = {}
         return value
 
 
