@@ -5,7 +5,20 @@
 * { box-sizing: border-box; }
 body { margin: 0; min-width: 320px; background: #f8fafc; color: #0f172a; font-family: 'DM Sans', sans-serif; }
 h1,h2,h3,button { font-family: 'Space Grotesk', sans-serif; }
-.glass { background: rgba(255,255,255,.78); backdrop-filter: blur(16px); }
+.glass { background: rgba(255,255,255,.78); backdrop-filter: blur(16px); color: #0f172a; }
+.electro-shell { position: relative; isolation: isolate; background: #07111f; color: #e2e8f0; }
+.motion-backdrop { position: fixed; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; background: radial-gradient(circle at 12% 8%, rgba(67,56,202,.34), transparent 34%), radial-gradient(circle at 88% 12%, rgba(8,145,178,.26), transparent 30%), linear-gradient(135deg, #07111f 0%, #0d1b34 48%, #111827 100%); }
+.motion-grid { position: absolute; inset: -25%; opacity: .22; background-image: linear-gradient(rgba(148,163,184,.12) 1px, transparent 1px), linear-gradient(90deg, rgba(148,163,184,.12) 1px, transparent 1px); background-size: 52px 52px; transform: perspective(700px) rotateX(58deg) translateY(22%); animation: grid-drift 18s linear infinite; }
+.motion-orb { position: absolute; width: 34rem; height: 34rem; border-radius: 9999px; filter: blur(72px); opacity: .34; mix-blend-mode: screen; animation: orb-float 16s ease-in-out infinite alternate; }
+.motion-orb-one { top: -13rem; left: 18%; background: #4f46e5; }
+.motion-orb-two { right: -12rem; top: 30%; background: #0891b2; animation-delay: -5s; animation-duration: 21s; }
+.motion-orb-three { bottom: -18rem; left: 24%; background: #7c3aed; animation-delay: -9s; animation-duration: 19s; }
+.motion-scanline { position: absolute; inset: 0; opacity: .12; background: linear-gradient(180deg, transparent, rgba(125,211,252,.45), transparent); background-size: 100% 12rem; animation: scanline 9s linear infinite; }
+.motion-noise { position: absolute; inset: 0; opacity: .06; background-image: radial-gradient(rgba(255,255,255,.8) .5px, transparent .5px); background-size: 5px 5px; }
+@keyframes grid-drift { from { transform: perspective(700px) rotateX(58deg) translateY(22%) translateX(0); } to { transform: perspective(700px) rotateX(58deg) translateY(27%) translateX(-52px); } }
+@keyframes orb-float { from { transform: translate3d(-3%, -2%, 0) scale(.94); } to { transform: translate3d(8%, 7%, 0) scale(1.12); } }
+@keyframes scanline { from { transform: translateY(-100%); } to { transform: translateY(100%); } }
+@media (prefers-reduced-motion: reduce) { .motion-grid, .motion-orb, .motion-scanline { animation: none; } }
 @keyframes activity-progress {
     0% {
         transform: translateX(-120%);

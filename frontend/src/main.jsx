@@ -471,6 +471,20 @@ function ActivityIndicator({message}) {
 }
 
 
+function MotionBackdrop() {
+  return (
+    <div aria-hidden="true" className="motion-backdrop">
+      <div className="motion-grid" />
+      <div className="motion-orb motion-orb-one" />
+      <div className="motion-orb motion-orb-two" />
+      <div className="motion-orb motion-orb-three" />
+      <div className="motion-scanline" />
+      <div className="motion-noise" />
+    </div>
+  )
+}
+
+
 function Storefront() {
   const [messages, setMessages] = useState([
     {
@@ -683,21 +697,22 @@ function Storefront() {
   }
 
   return (
-    <div className="min-h-screen bg-[radial-gradient(circle_at_top_right,#dbeafe,transparent_35%),radial-gradient(circle_at_bottom_left,#ede9fe,transparent_35%)]">
+    <div className="electro-shell min-h-screen overflow-x-hidden">
+      <MotionBackdrop />
 
       <a href="#storefront-chat" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-lg focus:bg-white focus:px-4 focus:py-2 focus:text-indigo-700">
         Skip to chat
       </a>
 
-      <header className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-5 py-5">
+      <header className="relative z-10 mx-auto flex w-full max-w-[1680px] flex-wrap items-center justify-between gap-3 px-4 py-4 sm:px-6 lg:px-8">
         <div className="flex min-w-0 items-center gap-3">
-          <div className="grid h-11 w-11 place-items-center rounded-2xl bg-slate-950 text-xl text-white">
+          <div className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl border border-white/20 bg-white/10 text-xl text-white shadow-lg shadow-indigo-950/30 backdrop-blur">
             ⚡
           </div>
 
           <div>
-            <p className="font-bold">ElectroChat AI</p>
-            <p className="text-xs text-slate-500">
+            <p className="font-bold text-white">ElectroChat AI</p>
+            <p className="text-xs text-slate-300">
               Smart shopping, simple answers
             </p>
           </div>
@@ -705,60 +720,60 @@ function Storefront() {
 
         <a
           href="/admin"
-          className="rounded-xl border border-slate-200 bg-white/70 px-4 py-2 text-sm font-semibold"
+          className="rounded-xl border border-white/15 bg-white/10 px-4 py-2 text-sm font-semibold text-white backdrop-blur transition hover:bg-white/20"
         >
           Admin
         </a>
 
         <button
           onClick={() => setAccountOpen(true)}
-          className="rounded-xl border border-indigo-200 bg-white/70 px-4 py-2 text-sm font-semibold text-indigo-700"
+          className="rounded-xl border border-indigo-300/40 bg-indigo-400/20 px-4 py-2 text-sm font-semibold text-indigo-100 backdrop-blur transition hover:bg-indigo-400/30"
         >
           {authToken ? 'My account' : 'Sign in'}
         </button>
       </header>
 
-      <main className="mx-auto grid max-w-7xl gap-6 px-5 pb-10 xl:items-end xl:grid-cols-[minmax(0,1.08fr)_minmax(0,1.2fr)]">
+      <main className="relative z-10 mx-auto grid w-full max-w-[1680px] gap-6 px-4 pb-8 sm:px-6 lg:px-8 xl:items-end xl:grid-cols-[minmax(460px,0.78fr)_minmax(640px,1.22fr)]">
 
-        <section className="min-w-0 flex flex-col justify-center py-8 xl:pt-20 xl:pb-0">
-          <p className="mb-4 w-fit rounded-full bg-indigo-100 px-3 py-1 text-sm font-semibold text-indigo-700">
+        <section className="min-w-0 flex flex-col justify-center py-4 lg:py-8 xl:pb-0">
+          <p className="mb-4 w-fit rounded-full border border-indigo-300/30 bg-indigo-400/15 px-3 py-1 text-sm font-semibold text-indigo-100 backdrop-blur">
             LIVE PRODUCT Q&A + ORDERS
           </p>
 
-          <h1 className="max-w-xl text-5xl font-bold leading-tight tracking-tight md:text-6xl">
+          <h1 className="max-w-3xl text-4xl font-bold leading-[1.02] tracking-tight text-white sm:text-5xl lg:text-6xl">
             Find your next{' '}
             <span className="text-indigo-600">
               favorite gadget.
             </span>
           </h1>
 
-          <p className="mt-6 max-w-lg text-lg leading-8 text-slate-600">
+          <p className="mt-6 max-w-2xl text-base leading-7 text-slate-300 sm:text-lg sm:leading-8">
             Ask natural questions. Compare products, check real stock,
             and place an order without leaving the conversation.
           </p>
 
           <div className="mt-8 grid grid-cols-3 gap-3 text-center">
-            <div className="rounded-2xl bg-white/70 p-4">
-              <p className="text-2xl font-bold">50</p>
-              <p className="text-xs text-slate-500">products</p>
+            <div className="rounded-2xl border border-white/10 bg-white/10 p-4 backdrop-blur">
+              <p className="text-2xl font-bold text-white">50</p>
+              <p className="text-xs text-slate-300">products</p>
             </div>
 
-            <div className="rounded-2xl bg-white/70 p-4">
-              <p className="text-2xl font-bold">24/7</p>
-              <p className="text-xs text-slate-500">assistant</p>
+            <div className="rounded-2xl border border-white/10 bg-white/10 p-4 backdrop-blur">
+              <p className="text-2xl font-bold text-white">24/7</p>
+              <p className="text-xs text-slate-300">assistant</p>
             </div>
 
-            <div className="rounded-2xl bg-white/70 p-4">
-              <p className="text-2xl font-bold">1 tap</p>
-              <p className="text-xs text-slate-500">to order</p>
+            <div className="rounded-2xl border border-white/10 bg-white/10 p-4 backdrop-blur">
+              <p className="text-2xl font-bold text-white">1 tap</p>
+              <p className="text-xs text-slate-300">to order</p>
             </div>
           </div>
 
-          <div className="mt-8 min-w-0 rounded-3xl border border-white/80 bg-white/60 p-4 shadow-sm">
+          <div className="mt-8 min-w-0 rounded-3xl border border-white/15 bg-white/10 p-4 shadow-2xl shadow-indigo-950/20 backdrop-blur-xl">
             <div className="mb-3 flex items-end justify-between gap-3">
               <div>
-                <p className="text-xs font-bold uppercase tracking-wider text-indigo-600">Full catalog</p>
-                <h2 className="mt-1 text-lg font-bold">Browse every product</h2>
+                <p className="text-xs font-bold uppercase tracking-wider text-indigo-200">Full catalog</p>
+                <h2 className="mt-1 text-lg font-bold text-white">Browse every product</h2>
               </div>
               <span className="text-xs font-semibold text-slate-500">
                 {catalogLoading ? 'Loading…' : `${catalogProducts.length} items`}
@@ -784,7 +799,7 @@ function Storefront() {
           </div>
         </section>
 
-        <section id="storefront-chat" aria-labelledby="assistant-heading" className="glass min-w-0 flex min-h-[650px] flex-col overflow-hidden rounded-[2rem] border border-white/80 shadow-2xl xl:h-[calc(100vh-10rem)] xl:min-h-0 xl:max-h-[860px]">
+        <section id="storefront-chat" aria-labelledby="assistant-heading" className="glass min-w-0 flex min-h-[620px] flex-col overflow-hidden rounded-[2rem] border border-white/15 shadow-2xl shadow-indigo-950/30 xl:h-[min(780px,calc(100vh-7rem))] xl:min-h-0 xl:max-h-[860px]">
 
           {compareSelection.length > 0 && (
             <div className="border-b border-indigo-100 bg-indigo-50 px-5 py-3">
