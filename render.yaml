@@ -1,6 +1,6 @@
 services:
   - type: web
-    name: electronics-store-api
+    name: electrochat-ai-api
     env: docker
     plan: free
     dockerfilePath: ./backend/Dockerfile
@@ -24,7 +24,7 @@ services:
       - key: GEMINI_MODEL
         value: gemini-3.8-flash
   - type: web
-    name: electronics-store-ui
+    name: electrochat-ai
     env: docker
     plan: free
     dockerfilePath: ./frontend/Dockerfile

@@ -9,6 +9,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from google import genai
+from google.genai import types
 
 from .config import settings
 from .database import SessionLocal
@@ -18,7 +19,10 @@ from .knowledge import retrieve_documents
 
 logger = logging.getLogger(__name__)
 
-GEMINI_TIMEOUT_SECONDS = 18
+# Keep the total request inside the storefront's 15-second client budget. The
+# SDK defaults to several retries, which made an unavailable Gemini endpoint
+# delay the deterministic catalog fallback for nearly a minute.
+GEMINI_TIMEOUT_SECONDS = 6
 MAX_INTERACTION_ROUNDS = 3
 
 
@@ -393,7 +397,11 @@ def ask_gemini(
 ) -> tuple[str, list[int]]:
 
     client = genai.Client(
-        api_key=settings.gemini_api_key
+        api_key=settings.gemini_api_key,
+        http_options=types.HttpOptions(
+            timeout=GEMINI_TIMEOUT_SECONDS * 1000,
+            retry_options=types.HttpRetryOptions(attempts=1),
+        ),
     )
 
     instructions = (
