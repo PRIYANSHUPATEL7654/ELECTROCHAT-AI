@@ -121,7 +121,7 @@ const activityMessages = [
 
 function ProductCard({product, onOrder, onCompare, selected, authToken}) {
   return (
-    <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm transition hover:-translate-y-1 hover:shadow-lg">
+    <div className="min-w-0 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm transition hover:-translate-y-1 hover:shadow-lg">
       <img
         src={product.image_url}
         alt={product.name}
@@ -141,7 +141,7 @@ function ProductCard({product, onOrder, onCompare, selected, authToken}) {
           {product.description}
         </p>
 
-        <div className="mt-4 flex items-center justify-between">
+        <div className="mt-4 flex items-end justify-between gap-3">
           <div>
             <p className="text-lg font-bold text-slate-900">
               {money(product.price)}
@@ -154,19 +154,19 @@ function ProductCard({product, onOrder, onCompare, selected, authToken}) {
             </p>
           </div>
 
-          <div className="flex gap-2">
+          <div className="grid min-w-0 flex-1 grid-cols-2 gap-2">
             <button
               onClick={() => onCompare(product)}
               className={selected
-                ? 'rounded-xl bg-indigo-100 px-3 py-2 text-xs font-bold text-indigo-700'
-                : 'rounded-xl border border-slate-200 px-3 py-2 text-xs font-bold text-slate-600 hover:border-indigo-300'}
+                ? 'min-w-0 rounded-xl bg-indigo-100 px-2 py-2 text-[11px] font-bold leading-tight text-indigo-700'
+                : 'min-w-0 rounded-xl border border-slate-200 px-2 py-2 text-[11px] font-bold leading-tight text-slate-600 hover:border-indigo-300'}
             >
               {selected ? 'Compared' : 'Compare'}
             </button>
             <button
               disabled={!product.stock}
               onClick={() => onOrder(product)}
-              className="rounded-xl bg-slate-900 px-3 py-2 text-xs font-semibold text-white disabled:cursor-not-allowed disabled:opacity-40"
+              className="min-w-0 rounded-xl bg-slate-900 px-2 py-2 text-[11px] font-semibold leading-tight text-white disabled:cursor-not-allowed disabled:opacity-40"
             >
               {authToken ? 'Order now' : 'Sign in to order'}
             </button>
@@ -240,30 +240,6 @@ function AccountModal({close, token, onAuthenticated, onLogout}) {
             <button disabled={busy} className="w-full rounded-xl bg-indigo-600 py-3 font-bold text-white disabled:opacity-50">{busy ? 'Working...' : mode === 'register' ? 'Create account' : 'Sign in'}</button>
             <button type="button" onClick={() => {setMode(mode === 'register' ? 'login' : 'register'); setError('')}} className="w-full py-2 text-sm font-semibold text-indigo-600">{mode === 'register' ? 'Already have an account? Sign in' : 'New customer? Create an account'}</button>
           </form>
-        ) : checkoutPreview ? (
-          <>
-            <div className="flex items-start justify-between">
-              <div>
-                <p className="text-sm font-bold text-amber-700">GATEWAY PREVIEW · DEMO ONLY</p>
-                <h2 id="order-dialog-title" className="mt-1 text-2xl font-bold">Payment screen preview</h2>
-              </div>
-              <button type="button" aria-label="Close demo gateway preview" onClick={close} className="text-2xl text-slate-400">×</button>
-            </div>
-
-            <div role="alert" className="mt-5 rounded-2xl border-2 border-amber-300 bg-amber-50 p-4 text-sm leading-6 text-amber-950">
-              <strong>No payment processing is connected.</strong> Do not enter card numbers, UPI IDs, passwords, or other financial information. This preview cannot charge money.
-            </div>
-
-            <div className="mt-5 rounded-2xl border border-slate-200 bg-slate-50 p-4">
-              <div className="flex items-center justify-between text-sm"><span className="font-semibold text-slate-600">Product</span><span className="font-bold text-slate-900">{product.name}</span></div>
-              <div className="mt-2 flex items-center justify-between text-sm"><span className="font-semibold text-slate-600">Quantity</span><span className="font-bold text-slate-900">{form.quantity}</span></div>
-              <div className="mt-3 flex items-center justify-between border-t border-slate-200 pt-3"><span className="font-bold text-slate-700">Demo total</span><span className="text-xl font-bold text-indigo-600">{money(product.price * form.quantity)}</span></div>
-            </div>
-
-            {error && <p className="mt-4 rounded-lg bg-red-50 p-3 text-sm text-red-700">{error}</p>}
-            <button type="button" disabled={busy} onClick={createDemoOrder} className="mt-5 w-full rounded-xl bg-slate-900 py-3 font-bold text-white disabled:opacity-50">{busy ? 'Creating demo order...' : 'Create demo order — no payment'}</button>
-            <button type="button" disabled={busy} onClick={() => setCheckoutPreview(false)} className="mt-2 w-full rounded-xl border border-slate-200 py-3 text-sm font-bold text-slate-600">Return to order details</button>
-          </>
         ) : (
           <>
             {error && <p className="mt-4 rounded-lg bg-red-50 p-3 text-sm text-red-700">{error}</p>}
@@ -370,6 +346,13 @@ function OrderModal({product, close, authToken}) {
               </button>
             </div>
 
+            {checkoutPreview && (
+              <div role="alert" className="mt-5 rounded-2xl border-2 border-amber-300 bg-amber-50 p-4 text-sm leading-6 text-amber-950">
+                <p className="font-bold text-amber-800">GATEWAY PREVIEW · DEMO ONLY</p>
+                <p><strong>No payment processing is connected.</strong> Do not enter card numbers, UPI IDs, passwords, or other financial information. This preview cannot charge money.</p>
+              </div>
+            )}
+
             <form onSubmit={submit} className="mt-5 space-y-3">
               {[
                 ['customer_name', 'Full name'],
@@ -416,12 +399,16 @@ function OrderModal({product, close, authToken}) {
               </p>
 
               <button
+                type={checkoutPreview ? 'button' : 'submit'}
                 disabled={busy}
+                onClick={checkoutPreview ? createDemoOrder : undefined}
                 className="w-full rounded-xl bg-indigo-600 py-3 font-bold text-white disabled:opacity-50"
               >
                 {busy
-                  ? 'Placing order...'
-                  : `Place order · ${money(product.price * form.quantity)}`}
+                  ? 'Creating demo order...'
+                  : checkoutPreview
+                    ? 'Create demo order — no payment'
+                    : `Place order · ${money(product.price * form.quantity)}`}
               </button>
             </form>
           </>
@@ -731,9 +718,9 @@ function Storefront() {
         </button>
       </header>
 
-      <main className="mx-auto grid max-w-7xl gap-6 px-5 pb-10 lg:grid-cols-[1fr_1.45fr]">
+      <main className="mx-auto grid max-w-7xl gap-6 px-5 pb-10 lg:grid-cols-[minmax(0,1.08fr)_minmax(0,1.2fr)]">
 
-        <section className="flex flex-col justify-center py-8 lg:py-20">
+        <section className="min-w-0 flex flex-col justify-center py-8 lg:py-20">
           <p className="mb-4 w-fit rounded-full bg-indigo-100 px-3 py-1 text-sm font-semibold text-indigo-700">
             LIVE PRODUCT Q&A + ORDERS
           </p>
@@ -767,7 +754,7 @@ function Storefront() {
             </div>
           </div>
 
-          <div className="mt-8 rounded-3xl border border-white/80 bg-white/60 p-4 shadow-sm">
+          <div className="mt-8 min-w-0 rounded-3xl border border-white/80 bg-white/60 p-4 shadow-sm">
             <div className="mb-3 flex items-end justify-between gap-3">
               <div>
                 <p className="text-xs font-bold uppercase tracking-wider text-indigo-600">Full catalog</p>
@@ -797,7 +784,7 @@ function Storefront() {
           </div>
         </section>
 
-        <section id="storefront-chat" aria-labelledby="assistant-heading" className="glass flex min-h-[650px] flex-col overflow-hidden rounded-[2rem] border border-white/80 shadow-2xl lg:h-[calc(100vh-7rem)] lg:min-h-0 lg:max-h-[860px]">
+        <section id="storefront-chat" aria-labelledby="assistant-heading" className="glass min-w-0 flex min-h-[650px] flex-col overflow-hidden rounded-[2rem] border border-white/80 shadow-2xl lg:h-[calc(100vh-7rem)] lg:min-h-0 lg:max-h-[860px]">
 
           {compareSelection.length > 0 && (
             <div className="border-b border-indigo-100 bg-indigo-50 px-5 py-3">
