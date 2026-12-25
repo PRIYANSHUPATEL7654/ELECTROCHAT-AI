@@ -784,7 +784,7 @@ function Storefront() {
           </div>
         </section>
 
-        <section id="storefront-chat" aria-labelledby="assistant-heading" className="glass min-w-0 flex min-h-[650px] flex-col overflow-hidden rounded-[2rem] border border-white/80 shadow-2xl lg:h-[calc(100vh-7rem)] lg:min-h-0 lg:max-h-[860px]">
+        <section id="storefront-chat" aria-labelledby="assistant-heading" className="glass min-w-0 flex min-h-[650px] flex-col overflow-hidden rounded-[2rem] border border-white/80 shadow-2xl lg:mt-12 lg:h-[calc(100vh-10rem)] lg:min-h-0 lg:max-h-[860px]">
 
           {compareSelection.length > 0 && (
             <div className="border-b border-indigo-100 bg-indigo-50 px-5 py-3">
