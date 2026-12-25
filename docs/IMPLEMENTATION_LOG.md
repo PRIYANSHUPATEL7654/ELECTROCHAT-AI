@@ -108,3 +108,9 @@
 - Root cause: the browser persisted `customerToken`, but chat attached it to every request without recovering when the optional-user API rejected an expired token.
 - Fix: on a chat 401 with a customer token, the storefront removes only the customer session token, resets the conversation ID, and retries the same request once as a guest. Valid authenticated sessions and order flows remain unchanged.
 - Regression coverage: added an invalid-token API contract case; the frontend build and existing safety/accessibility contracts remain required before deployment.
+# 2026-12-24 - Multi-intent catalog questions
+
+- Requested capability: answer independent catalog clauses in one message, such as `show highest priced laptops and lowest priced phones`.
+- Fix: added conservative multi-intent splitting when each clause has its own recognizable category. Each clause is evaluated independently, then answers and product IDs are combined in order. Constraint conjunctions such as `phones in stock and under 30000` remain a single request.
+- Scope: catalog, stock, price, category, recommendation, and product-detail questions remain grounded in the live database; unsupported general-knowledge questions are still answered only when Gemini is configured and otherwise disclose catalog scope.
+- Regression coverage: added a deterministic multi-intent evaluation requiring both Laptops and Phones plus independent ascending/descending qualifiers.

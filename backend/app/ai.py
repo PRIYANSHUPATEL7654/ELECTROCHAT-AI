@@ -135,6 +135,7 @@ def detect_sort_order(message: str) -> str:
         "decreasing",
         "descending",
         "highest price",
+        "highest priced",
         "highest to lowest",
         "high to low",
         "most expensive",
@@ -147,6 +148,7 @@ def detect_sort_order(message: str) -> str:
         "increasing",
         "ascending",
         "lowest price",
+        "lowest priced",
         "lowest to highest",
         "low to high",
         "cheapest",
@@ -162,6 +164,24 @@ def detect_sort_order(message: str) -> str:
         return "price_asc"
 
     return "relevance"
+
+
+def split_multi_intent_request(message: str) -> list[str]:
+    """Split only clearly independent catalog clauses.
+
+    A conjunction such as "phones and laptops" is two catalog requests, while
+    "phones in stock and under 30000" is one request with two constraints.
+    Requiring a category on both sides keeps the latter intact.
+    """
+    parts = [part.strip(" ,") for part in re.split(r"\s+(?:and|also)\s+", message, flags=re.IGNORECASE)]
+    if len(parts) < 2:
+        return [message.strip()]
+
+    category_parts = [detect_category(part) for part in parts]
+    if all(category_parts):
+        return [part for part in parts if part]
+
+    return [message.strip()]
 
 
 def product_dict(product: Product) -> dict[str, Any]:
@@ -521,6 +541,16 @@ def answer_with_fallback(
     db: Session,
     message: str,
 ) -> tuple[str, list[int]]:
+
+    independent_requests = split_multi_intent_request(message)
+    if len(independent_requests) > 1:
+        sections: list[str] = []
+        product_ids: list[int] = []
+        for request in independent_requests:
+            section_answer, section_ids = answer_with_fallback(db, request)
+            sections.append(section_answer)
+            product_ids.extend(section_ids)
+        return "\n\n".join(sections), list(dict.fromkeys(product_ids))
 
     category = detect_category(message)
     sort_by = detect_sort_order(message)

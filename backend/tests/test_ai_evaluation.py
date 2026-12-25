@@ -94,10 +94,26 @@ def main() -> None:
             if not invalid_token_ok:
                 failures.append("invalid token rejected safely")
 
+            multi_intent = client.post(
+                "/chat",
+                json={"message": "show highest priced laptops and lowest priced phones"},
+            )
+            multi_body = multi_intent.json()
+            multi_categories = {product["category"] for product in multi_body.get("products", [])}
+            multi_intent_ok = (
+                multi_intent.status_code == 200
+                and {"Laptops", "Phones"}.issubset(multi_categories)
+                and "highest price first" in multi_body["answer"]
+                and "lowest price first" in multi_body["answer"]
+            )
+            print(f"EVAL multi-intent laptop + phone pricing: {'PASS' if multi_intent_ok else 'FAIL'}")
+            if not multi_intent_ok:
+                failures.append("multi-intent laptop + phone pricing")
+
         engine.dispose()
 
-        total = len(cases) + 3
-        score = passed + int(follow_up_ok) + int(category_switch_ok) + int(invalid_token_ok)
+        total = len(cases) + 4
+        score = passed + int(follow_up_ok) + int(category_switch_ok) + int(invalid_token_ok) + int(multi_intent_ok)
         print(f"EVALUATION_SCORE {score}/{total} ({score / total:.0%})")
         assert not failures, failures
 

@@ -279,3 +279,8 @@ Existing behavior includes Gemini function calling for product search, lookup, a
 - Change: retry one failed chat turn without the expired customer token after clearing local customer-session state and the stale conversation ID.
 - Safety: the backend continues to reject invalid credentials with HTTP 401; recovery is client-side and does not weaken protected order or account endpoints.
 - Expected result: a visitor with an expired token receives the requested catalog answer instead of needing a page refresh or manual sign-out.
+# Experiment 035 - Independent category clauses
+
+- Query: `show highest priced laptops and lowest priced phones`.
+- Change: split only when every conjunction-separated clause contains a recognized product category; route each clause through the existing grounded catalog logic and merge product IDs without duplicates.
+- Expected result: one response contains two independently filtered sections and cards from both categories. Single-category requests with multiple constraints remain unsplit.
