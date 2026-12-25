@@ -4,7 +4,8 @@ services:
     ports: ["8000:8000"]
     environment:
       DATABASE_URL: sqlite:///./electronics_store.db
-      ADMIN_API_KEY: change-this-admin-key
+      ADMIN_API_KEY: ${ADMIN_API_KEY:?Set ADMIN_API_KEY before starting Docker Compose}
+      CORS_ALLOWED_ORIGINS: http://localhost:8080,http://127.0.0.1:8080
     volumes: ["store-data:/app"]
   frontend:
     build: ./frontend

@@ -1,0 +1,97 @@
+# Implementation Log
+
+## 2026-12-24 — Foundation started
+
+- Confirmed branch `feature/electrochat-ai-automation`.
+- Preserved pre-existing uncommitted work.
+- Confirmed the external checkpoint and local database backup.
+- Added repository guidance, audit, architecture, requirements, plan, progress, decision, and limitation tracking documents.
+- Added additive product knowledge fields for brand/model/specifications/features/highlights/compatibility/warranty/advantages/limitations/metadata/availability/low-stock threshold.
+- Added compatibility schema updates for existing databases without dropping columns or rows.
+- Added `backend/tests/test_api_smoke.py` with an isolated SQLite API smoke test.
+- Fixed a response-schema collision where SQLAlchemy `MetaData` shadowed the product metadata JSON field.
+- Verified: Python compilation, Pydantic validation, and API smoke test passed.
+- Started identity foundation with customer registration/login, standard-library scrypt password hashing, and HMAC-signed expiring bearer tokens.
+- Extended the deterministic assistant fallback with grounded product-detail answers and explainable recommendation ranking under hard budget/category/stock constraints.
+- Added authenticated persistent carts, checkout preparation, explicit confirmation, stock validation, customer ownership, and idempotency-key duplicate protection.
+- Added a comparison API that normalizes catalog specification keys and explicitly marks unavailable values instead of inferring them.
+- Added storefront comparison tray, product-card selection, comparison modal, stock/price summary, and catalog-missing-data disclosure.
+- Browser verification initially observed HTTP 405 from a stale backend process; restarting the isolated server loaded the route and the comparison workflow passed.
+- Added a zero-cost local knowledge base with bounded text ingestion, overlapping chunks, metadata-filtered token retrieval, source references, and document-grounded chat responses.
+- Added persistent automation job records, a low-stock monitoring workflow, job history API, and real admin analytics overview.
+- Restarted the isolated backend after RAG/automation changes and verified health plus 50-product analytics through the running API.
+- Added persistent conversations/messages and wired the storefront chat client to reuse conversation IDs for follow-up context.
+- Fixed a conversation-memory quality defect by persisting assistant product IDs and resolving cheaper/more-expensive follow-ups against the prior result set.
+- Browser regression exposed an older local schema missing `conversation_messages.product_ids`; added a non-destructive compatibility column upgrade and restarted only the isolated backend.
+- Browser regression then exposed stale conversation IDs after runtime/database replacement; frontend now retries a 404 conversation with a new conversation automatically.
+- Browser regression exposed an unnecessary `db.rollback()` in the Gemini failure fallback, which could discard conversation state; removed the rollback because the Gemini request does not write through the application database session.
+- Final local verification for this milestone: API smoke passed, frontend build passed, Python compile and diff checks passed, and browser chat plus cheaper follow-up passed.
+- Inspected the installed `google-genai` interaction signature and found `automatic_continuation` was no longer accepted. Removed it from initial and follow-up interaction calls, added `backend/tests/test_gemini_contract.py`, and verified the contract without making a network request.
+- Extended the admin product form to edit structured product intelligence. Line-based fields serialize to arrays, specifications use validated JSON, and existing records convert back into editable form values.
+- Browser admin verification passed with API connected, 50 catalog records, and all structured fields rendered.
+- Extended the isolated API regression to cover admin authorization rejection and structured product updates. Both passed without touching the production database.
+- Added zero-cost document extraction helpers and `/knowledge/files`. DOCX files are read from their XML package; simple text PDF operators are extracted without third-party dependencies; unsupported formats and unreadable documents return validation errors.
+- Added isolated regression fixtures for DOCX and PDF upload/ingestion. Both return HTTP 201 and create indexed chunks.
+- Added the admin Knowledge base workspace with local file selection, optional catalog product linkage, base64 upload, chunk-count feedback, and explicit scanned-PDF limitation guidance.
+- Browser verification passed: the new tab rendered with API connected and all upload controls visible.
+- Added `backend/app/automation.py` with reusable low-stock job execution and an opt-in asyncio scheduler. Added `automation_enabled` and interval settings, scheduler status reporting, durable failed-job records, and graceful lifespan shutdown.
+- Verified the scheduler foundation through the isolated API regression; the running development server uses the safe disabled-by-default setting.
+- Added a configurable single-instance in-memory rate limiter for chat, auth, and knowledge ingestion. Added a behavioral test proving the second request over a one-per-minute test limit returns HTTP 429 with retry guidance.
+- Added `backend/tests/test_ai_evaluation.py` with a repeatable six-case deterministic evaluation score. The first evaluator expectation incorrectly required missing specifications; corrected it to accept the assistant's explicit missing-data disclosure, and the final score passed 6/6.
+- Added `AuditEvent` persistence, reusable audit recording, and `/audit/events`. Product create/update/delete, knowledge ingestion, order changes, and automation runs now leave durable administrative/system events.
+- Added regression assertions for audit events. Initial assertion ordering was corrected so product creation is checked after the mutation; final smoke, evaluation, Gemini contract, compilation, and diff checks pass.
+- Added an Admin Audit trail tab that consumes `/audit/events` and renders recent operational history. Build verification passed; browser verification was intentionally not claimed after the controlled browser session was found on an unrelated tab.
+- Expanded evaluation to exactly 100 deterministic customer questions. Three real assistant defects were found and fixed: recommendation phrases were shadowed by camera/detail terms, exact product names were not prioritized in detail retrieval, and named availability questions were treated as broad stock searches.
+- Final full AI regression: API smoke passed, Gemini contract passed, 6-case evaluation passed 6/6, 100-case evaluation passed 100/100, Python compilation passed, and diff checks passed.
+- Added `/orders/me` and `/orders/me/{order_id}` with authenticated ownership filtering. Checkout regression confirms the created customer can retrieve its own order.
+- Added optional bearer identity to the public order-creation route: guest checkout remains valid, while authenticated checkout stores `user_id` for ownership-scoped history.
+- No production database or deployment target was accessed.
+- Added configurable CORS allowlisting with safe local defaults. The API no longer uses wildcard origins; deployment configuration exposes `CORS_ALLOWED_ORIGINS` for an explicit frontend origin.
+- Added lightweight security response headers for content sniffing, framing, referrer policy, and browser permissions. The isolated smoke suite verifies allowed and unapproved origins plus the response headers.
+- Re-ran the complete hardening regression successfully without accessing production infrastructure.
+- Expanded isolated order regression to verify admin status transitions, pending-order inventory restoration on deletion, and audit events for both operations.
+- The order queue backend behavior is now covered for the key fulfillment lifecycle, including stock-safety behavior on destructive admin actions.
+- Added an in-flight order-action guard to the admin UI. Status changes and deletions cannot be submitted twice for the same order while the first request is pending.
+- Added a database-backed `/ready` endpoint for deployment health checks and a validated request-correlation header middleware. The smoke suite verifies both behaviors.
+- Bound authenticated conversations to customer accounts and enforced ownership on conversation reads and follow-up chat turns. Anonymous conversations remain backward-compatible, while the storefront forwards customer tokens when available.
+- Added a non-destructive compatibility column upgrade for older local `conversations` tables and regression assertions for authorized versus foreign access.
+- Added a low-cost accessibility baseline to the storefront and modal workflows: keyboard skip navigation, screen-reader labels, live chat updates, and dialog semantics.
+- Rebuilt the frontend and reran the API smoke suite after the accessibility changes; both passed.
+- Added a configurable frontend request timeout (`VITE_API_TIMEOUT_MS`, default 15 seconds) and a top-level React error boundary with a refresh recovery action.
+- Added configurable automation retry policy (`AUTOMATION_MAX_ATTEMPTS`, default 3; zero-cost backoff configurable) to the low-stock monitor. Successful jobs record actual attempts, while exhausted failures remain durable and auditable.
+- Added `backend/tests/test_automation_retries.py` with transient-recovery and terminal-failure scenarios; both passed with the full API/AI/frontend regression.
+- Removed misleading hardcoded admin username/password guidance from the admin UI and changed API-key validation to constant-time comparison. Admin identity remains an explicit future limitation rather than being overstated as complete.
+- Added `backend/tests/test_performance_smoke.py`. Thirty isolated chat requests measured p50 10.83 ms, p95 15.68 ms, and max 20.92 ms; results are recorded as a local fallback-model baseline.
+- Repository safety scan found documentation-only example credentials. Replaced them with explicit private-key placeholders and removed hardcoded admin credential guidance from the README and setup steps.
+- Repeat performance run measured p50 10.33 ms, p95 12.49 ms, and max 19.76 ms over 30 isolated requests; the earlier baseline remains recorded for comparison.
+- Implemented the approved payment safety approach: a local gateway-preview screen clearly states that no payment processing is connected and instructs visitors not to enter financial data. No external gateway or payment collection was introduced.
+- The browser verification attempt could not reach the local dev ports from the controlled browser (`ERR_CONNECTION_TIMED_OUT`), so no browser success claim is made for this payment UI; frontend build and API regression passed.
+- Added `validate_runtime_config()` and a startup guard for production mode. It fails fast on ephemeral SQLite, placeholder secrets, wildcard CORS, or disabled rate limiting while preserving the local development defaults.
+- Added `backend/tests/test_config_validation.py`; unsafe production settings are rejected and a valid PostgreSQL-style configuration is accepted without opening a database connection.
+- Added a deterministic hashed-vector ranking aid to local RAG retrieval using token and character-trigram features. It is explicitly treated as a ranking heuristic, not a semantic embedding model, and remains zero-cost/offline.
+- Retrieval responses now include `lexical_overlap` and `local_vector_score` diagnostics; isolated RAG and full regression checks passed.
+- Added `/auth/admin/token`: a valid configured admin API key can issue a short-lived signed role token. Protected admin routes accept the token or the existing API key, so existing local workflows are not broken.
+- Added regression coverage for admin token issuance and protected-route access; full API, AI, build, compile, and diff checks passed.
+- Added `OutboxEvent` persistence and `/notifications/events` admin visibility. Commerce and automation mutations enqueue durable local events for a future delivery worker without contacting external notification providers.
+- Smoke coverage verifies `order.created`, `order.status_changed`, `order.deleted`, and `automation.low_stock.completed` events.
+- Added `limit`/`offset` pagination to product, order, automation, audit, notification, and customer-order list APIs. Existing default response behavior remains compatible while preventing unbounded list queries.
+- Added isolated catalog pagination assertions and reran the full regression successfully.
+- Added `preview_pending_events()` and protected `/notifications/preview`. It provides a local no-send processing lifecycle, updates attempts and processed timestamps, and never contacts an external provider.
+- Smoke coverage verifies pending events are claimed and returned as `previewed`.
+- Added `backend/tests/test_concurrency_smoke.py`. The first version exposed concurrent lifespan/table-creation contention in the test harness; it was corrected to use one lifespan and concurrent requests, which then passed 16 requests across 8 workers.
+- Added `docs/RELEASE_CHECKLIST.md` and audited setup examples to remove default-looking admin keys. Docker Compose now requires `ADMIN_API_KEY` to be explicitly supplied.
+- Added `frontend/tests/test_demo_payment_contract.mjs` and `npm run test:safety` to prevent accidental introduction of real payment SDKs or financial input fields.
+- The first safety-contract run correctly found a test false positive because the legitimate warning text contains the words `card numbers` and `CVV`; the forbidden-marker list was narrowed to SDK and field identifiers, and the corrected test passed.
+- Added `npm run test:accessibility` to guard the implemented skip link, labeled chat input, live region, and modal semantics.
+- Added `backend/tests/test_auth_security.py` covering scrypt verification, tamper rejection, expiration, customer tokens, and admin role tokens.
+- The complete security and functional regression passed after the new tests.
+- Added `docs/TECHNICAL_HANDBOOK.md` and `docs/DEMO_RUNBOOK.md` from the actual implementation state. They explicitly distinguish working local capabilities from unimplemented production integrations.
+- MCP admin calls now fail closed when `STORE_ADMIN_API_KEY` is absent. Final API smoke, performance smoke, frontend build, compile, and diff checks passed.
+- Rebuilt the client and reran the isolated backend regression successfully after the resilience changes.
+- Added the customer-facing account experience: sign-in/register modal, token persistence in local storage, owned-order listing, sign-out, and authenticated checkout linkage. The account remains optional so guest purchases continue to work.
+- Browser verification confirmed the storefront renders the `Sign in` control and opens the customer-account dialog with email/password fields and the registration toggle. No production service or database was used.
+- Post-account verification: frontend build passed; API smoke passed; Gemini contract passed; deterministic evaluations passed 6/6 and 100/100; Python compile and diff checks passed.
+- Added negative ownership/security assertions to the isolated smoke suite: another customer cannot see or retrieve the first customer's order, and invalid bearer tokens are denied.
+- Fixed stale-session behavior in the storefront account panel. A 401 while loading order history removes the stored token and returns the panel to sign-in mode.
+- Re-ran the full verification block after the fix: all API, AI, build, compile, and diff checks passed.
+- Started the backend and frontend on isolated temporary ports with an isolated SQLite database; both reported successful startup. The restricted in-app browser could not reach localhost because it runs in a separate network sandbox, so no browser success was claimed for the newest demo-payment UI. Services were stopped after verification.

@@ -71,6 +71,7 @@ electronics-chatbot-store/
 | Method | Path | Auth | Purpose |
 |---|---|---|---|
 | GET | `/health` | No | Health check |
+| GET | `/ready` | No | Database-backed readiness check |
 | GET | `/products` | No | List/search/filter products |
 | GET | `/products/{id}` | No | Product details |
 | POST | `/products` | `X-Admin-Key` | Add product |
@@ -79,15 +80,13 @@ electronics-chatbot-store/
 | POST | `/orders` | No | Place an order |
 | GET | `/orders` | `X-Admin-Key` | View all orders |
 | POST | `/chat` | No | Ask the store assistant |
+| POST | `/auth/admin/token` | `X-Admin-Key` | Issue a short-lived admin role token |
+| GET | `/notifications/events` | Admin | Inspect durable local outbox events |
+| POST | `/notifications/preview` | Admin | Preview pending events without sending them |
 
 ## Admin authentication
 
-The demo panel uses the requested student credentials:
-
-- Username: `admin`
-- Password: `admin123`
-
-The frontend then sends the backend API key in `X-Admin-Key`. For local use, the default key is `change-this-admin-key`; change it in the backend `.env` and enter the same key in the panel. For a public deployment, always use a long random key and HTTPS.
+The admin panel requires the backend API key configured in the private environment. Enter that value in the panel; no username/password is hardcoded in the client. Use a long random key and HTTPS for any public deployment.
 
 ## Run locally
 
@@ -127,7 +126,9 @@ Open `http://localhost:8080`; the API is at `http://localhost:8000`.
 
 The repository contains separate Docker services for the backend and frontend. Deploy the backend first, set `ADMIN_API_KEY`, copy its public URL, then deploy the frontend with `VITE_API_URL` set to that backend URL. Detailed Render instructions are in [DETAILED_STEPS.md](DETAILED_STEPS.md).
 
-SQLite is suitable for a student demo but is ephemeral on many hosting platforms. For production durability, set `DATABASE_URL` to a managed PostgreSQL connection string and install a PostgreSQL driver such as `psycopg[binary]`. The SQLAlchemy code is designed so the database URL can be changed without changing the API contract.
+SQLite is suitable for a student demo but is ephemeral on many hosting platforms. For production durability, set `DATABASE_URL` to a managed PostgreSQL connection string and configure production secrets, CORS, and rate limiting. The SQLAlchemy code is designed so the database URL can be changed without changing the API contract.
+
+This project is intentionally not a payment gateway. Checkout shows a non-functional demo preview and cannot collect money.
 
 ## MCP server
 

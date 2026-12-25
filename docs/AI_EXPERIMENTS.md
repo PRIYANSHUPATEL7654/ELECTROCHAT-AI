@@ -1,0 +1,269 @@
+# AI Experiments
+
+Existing behavior includes Gemini function calling for product search, lookup, and comparison plus a deterministic catalog fallback.
+
+## Experiment 001 — Grounded deterministic assistant baseline
+
+- Dataset: isolated seeded catalog with 50 synthetic products.
+- Queries: budget catalog search, product-detail question, and laptop recommendation.
+- Result: all three API requests returned HTTP 200; the detail response named the requested product; the recommendation response returned ranked product cards and reasons.
+- Limitation: this is a functional smoke check, not a statistically meaningful accuracy benchmark. A held-out evaluation set will be added in the evaluation milestone.
+
+## Experiment 002 — Comparison grounding
+
+- Input: two seeded phone products selected from rendered product cards.
+- Result: the API returned both products and the UI rendered their prices, availability, headers, and a missing-data warning.
+- Failure observed: first browser attempt received `405 Method Not Allowed` because the backend process predated the route.
+- Fix: restarted only the isolated development backend; the retry passed.
+- Interpretation: this validates integration freshness and grounding behavior, not comparative recommendation accuracy.
+
+## Experiment 003 — Local document retrieval
+
+- Input: synthetic setup-guide text associated with Nova X1 Pro.
+- Retrieval: overlapping chunks and token-overlap scoring with product metadata filtering.
+- Result: document creation, retrieval, and chat response all passed; the answer included the document title and chunk source.
+- Limitation: this is a lexical retrieval baseline, not an embedding or reranking result. Recall and groundedness evaluation remain to be measured on a larger dataset.
+
+## Experiment 004 — Low-stock automation baseline
+
+- Input: isolated seeded catalog and product-specific low-stock thresholds.
+- Result: the on-demand workflow persisted a completed job, produced an alert list, and the analytics endpoint reported real catalog counts.
+- Limitation: scheduler, retries, notifications, and event delivery are not yet measured.
+
+## Experiment 006 — Runtime recovery and transaction safety
+
+- Failure: a browser follow-up returned `Conversation not found` after a local runtime restart.
+- Root cause: the browser held a conversation ID from a prior isolated runtime; the client had no stale-ID recovery path.
+- Fix: the frontend retries once without the stale ID when the chat API returns HTTP 404.
+- Failure: a live fallback request initially failed to preserve structured product context after Gemini failed.
+- Root cause: the fallback called `db.rollback()` even though Gemini had not written to the application session.
+- Fix: removed that rollback so conversation creation and assistant result context remain durable.
+- Result: browser verification passed with grounded phones and the correct cheaper follow-up; no paid Gemini request was required for the functional result.
+
+## Experiment 007 — Gemini SDK contract hardening
+
+- Failure: the installed `google-genai` SDK rejected `automatic_continuation` before any model request could run.
+- Root cause: the application code targeted an older interaction-call signature.
+- Fix: removed the unsupported keyword from both initial and tool-result interaction calls; retained `previous_interaction_id` for multi-turn tool execution.
+- Verification: no-network contract test passed, deterministic API smoke suite passed, Python compilation passed, and the frontend build passed.
+- Cost result: no Gemini request was made during verification.
+
+## Experiment 008 — Zero-cost document file ingestion
+
+- Inputs: synthetic DOCX package containing a setup/warranty paragraph and a text-based PDF containing warranty policy text.
+- Result: both files were accepted through the admin-protected upload endpoint, extracted into text, chunked, and persisted with source metadata.
+- Decision: use Python standard-library ZIP/XML parsing for DOCX and conservative PDF string extraction to avoid new paid services and heavyweight dependencies.
+- Limitation: scanned PDFs, compressed PDF text streams, and complex layout extraction require a later approved parser/OCR milestone.
+
+## Experiment 009 — Opt-in automation scheduler
+
+- Design: reusable low-stock monitor writes one durable `AutomationJob` per execution and runs from an asyncio background loop only when explicitly enabled.
+- Safety: the development default is disabled, the monitor reads product inventory and writes only job history, and shutdown signals the loop before application exit.
+- Verification: API regression passed with scheduler status `on_demand_only`; the manual low-stock workflow still returned a completed job.
+- Remaining: notifications, retry/backoff policy, order-event consumers, and production scheduler deployment remain later milestones.
+
+## Experiment 010 — Local abuse protection baseline
+
+- Scope: chat, registration/login, and document-ingestion endpoints.
+- Result: normal API regression remained green; a controlled one-request-per-minute test limit returned HTTP 429 on the next request with `Retry-After` guidance.
+- Decision: keep the limiter in memory and configurable for zero-cost single-instance development.
+- Limitation: distributed production deployments need a shared store or gateway-level rate limiter before release.
+
+## Experiment 011 — Deterministic evaluation harness
+
+- Dataset: isolated 50-product seeded catalog.
+- Cases: phone search, budget laptop filtering, programming recommendation, product detail with missing-data disclosure, in-stock headphone search, and cheaper conversational follow-up.
+- Initial failure: the evaluator required a `Specifications:` section even when the catalog had no structured specifications.
+- Root cause: the expected behavior was not groundedness-aware.
+- Fix: the evaluator now accepts either structured specifications or the explicit “does not contain more structured specifications” disclosure.
+- Final result: 6/6 passed (100%). This is a functional smoke score, not a statistically significant production accuracy benchmark.
+
+## Experiment 012 — Durable auditability
+
+- Scope: product creation/update/delete, knowledge ingestion, order status/delete, and automation execution.
+- Result: audit events persisted and were returned by the protected admin endpoint during isolated regression.
+- Decision: store compact JSON details with actor, action, resource type, resource ID, and timestamp for operational traceability.
+- Limitation: authentication identity is not yet fully propagated as an actor across every admin route; the current admin-key workflow records `admin` and automated jobs record `system`.
+
+## Experiment 013 — 100-question grounding evaluation
+
+- Dataset: exactly 100 deterministic questions over the isolated 50-product catalog, covering seven category searches, seven stock filters, seven budget constraints, seven recommendations, 50 product-detail questions, and 22 named availability questions.
+- Initial failures: recommendation requests containing “camera” were routed to detail handling; exact product detail queries could return an unrelated product; named availability queries returned broad stock lists.
+- Fixes: recommendation intent precedence, exact product-name relevance bonus, and named-product availability handling.
+- Final result: **100/100 passed (100%)**.
+- Limitation: this is a deterministic functional benchmark; it does not replace a larger human-reviewed evaluation of live model responses.
+
+## Experiment 014 - Customer account/order-history integration
+
+- Scope: connect optional storefront authentication to the customer identity and ownership-scoped order APIs.
+- Result: registration/login controls, signed-token persistence, authenticated checkout headers, owned-order history, sign-out, and expired-session cleanup were added.
+- Verification: the isolated smoke suite confirms a second customer sees no foreign orders, cannot retrieve a foreign order, and malformed bearer tokens are rejected; the frontend production build passes.
+- Cost result: no paid service, Gemini request, production database, deployment, or external notification was used.
+- Limitation: email verification, password recovery, payment integration, and production identity hardening remain future approved scope.
+
+## Experiment 015 - HTTP boundary hardening
+
+- Scope: replace wildcard CORS with configurable origin allowlisting and add browser security response headers.
+- Result: local storefront origins are accepted, an unapproved origin does not receive CORS permission, and the API emits nosniff, frame-deny, referrer-policy, and restrictive permissions-policy headers.
+- Verification: isolated API smoke passed with the CORS and header assertions; the Gemini contract, 100-case evaluation, frontend build, compile, and diff checks also passed.
+- Cost result: no external service, production database, deployment, or paid dependency was introduced.
+- Limitation: reverse-proxy TLS/HSTS policy and a distributed gateway/WAF remain deployment-stage concerns.
+
+## Experiment 016 - Order lifecycle and stock safety
+
+- Scope: validate the admin order queue's status transitions, deletion behavior, and audit trail.
+- Result: pending orders can transition to completed and back to pending; deleting a pending order restores its reserved stock exactly once; status and delete events are persisted.
+- Verification: isolated API smoke passed the transition, inventory, and audit assertions; all AI, build, compile, and diff checks remained green.
+- Cost result: no production order, database, deployment, or paid service was touched.
+- UI safety result: the admin order queue disables the active order controls and displays `Saving...` during status/delete requests, reducing duplicate mutation risk.
+
+## Experiment 017 - Readiness and request correlation
+
+- Scope: distinguish process health from database readiness and provide traceable request IDs without adding paid observability services.
+- Result: `/ready` executes a database probe and returns a structured ready response; responses echo a safe incoming request ID or generate one.
+- Verification: isolated API smoke passed the readiness and correlation assertions alongside the full commerce and AI regression.
+- Cost result: standard FastAPI/SQLAlchemy middleware only; no external telemetry service was introduced.
+
+## Experiment 018 - Conversation ownership isolation
+
+- Scope: prevent authenticated conversation history and follow-up context from being read or mutated by another identity.
+- Result: authenticated conversation creation stores `user_id`; reads and chat turns reject foreign/anonymous access to owned conversations; guest conversations still work without authentication.
+- Verification: isolated API smoke passed authorized, foreign, and unauthenticated access assertions; all AI, frontend build, compile, and diff checks remained green.
+- Cost result: local SQL/HTTP authorization only; no new service or paid dependency was introduced.
+
+## Experiment 019 - Accessibility baseline
+
+- Scope: improve keyboard and assistive-technology discoverability in the storefront's primary interaction path.
+- Result: added skip navigation, labeled form controls, live chat announcements, and semantic account/order/comparison dialogs.
+- Verification: frontend production build passed and the backend regression remained green.
+- Limitation: a full WCAG audit, screen-reader matrix, and automated axe-style scan remain later quality work.
+
+## Experiment 020 - Client failure resilience
+
+- Scope: prevent indefinite request spinners and blank-page failures in the browser client.
+- Result: API calls abort after a configurable timeout and unexpected React render errors show a safe refresh screen.
+- Verification: frontend production build passed; API smoke and static compile/diff checks remained green.
+- Limitation: true network chaos testing and browser-level fault injection remain future quality work.
+
+## Experiment 021 - Automation retry/backoff
+
+- Scope: make the low-stock monitor resilient to transient database/processing failures without introducing a paid worker service.
+- Result: bounded retries, configurable linear backoff, actual attempt counts, durable failed-job records, and audit events were added.
+- Verification: synthetic retry tests passed for recovery on attempt three and terminal failure after three attempts; API smoke and AI/build checks remained green.
+- Cost result: local synchronous retry policy only; scheduler remains opt-in and disabled by default.
+
+## Experiment 022 - Local performance baseline
+
+- Scope: establish a repeatable zero-cost latency baseline for grounded chat fallback behavior.
+- Dataset/runtime: 30 sequential `show phones in stock` requests against a temporary seeded SQLite database with Gemini disabled.
+- Result: p50 **10.83 ms**, p95 **15.68 ms**, maximum **20.92 ms**.
+- Interpretation: these values measure local deterministic fallback latency only; they do not represent production concurrency, network, Gemini, PostgreSQL, or Render performance.
+
+## Experiment 023 - Secret-safety cleanup
+
+- Scope: remove misleading hardcoded credentials and make the auxiliary MCP admin integration fail closed.
+- Result: README/setup documentation now uses private-key placeholders; the admin UI requires only the environment-provided API key; MCP admin operations require an explicitly set environment variable.
+- Verification: repository secret-pattern scan found no live credential; API smoke, performance smoke, frontend build, compilation, and diff checks passed.
+
+## Experiment 024 - Payment safety preview
+
+- Decision: do not process real payments or embed a live gateway in the current zero-cost project.
+- Result: checkout now shows a non-functional gateway preview with prominent warnings, no payment fields, and an explicit `Create demo order — no payment` action. The confirmation screen repeats that no money was collected.
+- Safety: no gateway SDK, payment API, card/UPI input, live key, or external payment request was added.
+- Verification: frontend production build and API smoke passed. Controlled-browser verification was attempted but local ports timed out, so live browser rendering remains unverified for this change.
+
+## Experiment 025 - Production configuration fail-safe
+
+- Scope: stop unsafe production startup configurations before they create tables or accept traffic.
+- Result: production mode now rejects SQLite, placeholder secrets, wildcard CORS, and disabled rate limiting; development mode remains unchanged.
+- Verification: configuration guard tests passed for unsafe and safe settings; API smoke, frontend build, compilation, and diff checks passed.
+- Limitation: deployment platform secret injection and managed-database provisioning still require explicit deployment-stage configuration.
+
+## Experiment 026 - Local hybrid RAG ranking
+
+- Scope: improve lexical retrieval ranking without adding a paid embedding API or heavyweight vector database.
+- Result: deterministic hashed token/character-trigram vectors are combined with lexical overlap; retrieval exposes both component scores and preserves source attribution.
+- Verification: isolated RAG smoke passed, 100-case AI evaluation remained 100/100, performance smoke passed, and the frontend build remained green.
+- Limitation: this is not semantic embedding retrieval; production-quality recall still needs a human-reviewed corpus and an approved embedding/vector-store decision.
+
+## Experiment 027 - Admin role token
+
+- Scope: add a short-lived role-token path without exposing or committing admin credentials and without breaking the existing API-key path.
+- Result: `/auth/admin/token` exchanges a valid configured API key for a signed `admin` bearer token; protected admin routes accept either credential form.
+- Verification: isolated smoke passed token issuance and protected order access; configuration, AI, frontend build, compile, and diff checks remained green.
+- Limitation: admin user provisioning, multi-admin accounts, revocation, and MFA remain future identity work.
+
+## Experiment 028 - Durable notification outbox
+
+- Scope: create a reliable, zero-cost event boundary for future notifications without sending external messages.
+- Result: order and low-stock automation mutations persist pending outbox events with aggregate IDs, payloads, status, and attempt counters; admins can inspect the ledger.
+- Verification: isolated smoke passed all event-type assertions; automation retry, 100-case AI, frontend build, compilation, and diff checks passed.
+- Limitation: no email, SMS, push, webhook delivery, worker claiming, or retry delivery loop is enabled.
+
+## Experiment 029 - Bounded API listings
+
+- Scope: reduce unbounded database reads for growing catalogs, orders, audit history, automation jobs, and outbox events.
+- Result: list endpoints support validated `limit` and `offset` parameters with conservative defaults and maximum page sizes; existing callers continue to receive list-shaped responses.
+- Verification: catalog pagination regression passed and all API/AI/build/compile/diff checks remained green.
+
+## Experiment 030 - Token security regression
+
+- Scope: directly verify the cryptographic authentication boundary rather than relying only on endpoint smoke tests.
+- Result: scrypt password verification, wrong-password rejection, signed-token tampering rejection, expiration, customer claims, and admin-role claims all passed.
+- Cost result: pure local standard-library cryptography; no network or external identity provider was used.
+
+## Experiment 032 - No-send notification lifecycle
+
+- Scope: complete the local outbox lifecycle without risking external communication.
+- Result: a bounded admin preview worker claims pending events, increments attempts, and marks them `previewed` with a processed timestamp. It performs no delivery.
+- Verification: isolated smoke passed event lifecycle assertions; authentication, automation, AI, build, compile, and diff checks passed.
+- Limitation: real provider delivery, worker leasing, retry scheduling, and dead-letter handling remain intentionally unconfigured.
+
+## Experiment 033 - Concurrent request smoke
+
+- Scope: test request concurrency separately from application startup concurrency.
+- Initial failure: 16 simultaneous `TestClient` lifespans attempted SQLite table creation and collided.
+- Fix: use one application lifespan with eight concurrent request workers; this matches the normal single-process server lifecycle.
+- Result: 16/16 batches returned HTTP 200 for health, paginated catalog, and chat requests.
+- Limitation: this is not a capacity or stress benchmark; production concurrency still requires deployment-specific load testing.
+
+## Experiment 034 - Release gate documentation
+
+- Scope: consolidate the final local verification gates and production prerequisites.
+- Result: added a release checklist and removed default-looking admin-key values from Docker/Postman/MCP/setup examples.
+- Verification: final API, security, AI, concurrency, frontend build, compilation, and diff checks remained green.
+
+## Experiment 035 - Demo-payment safety contract
+
+- Initial failure: the first static guard flagged the legitimate safety warning text mentioning card numbers/CVV.
+- Fix: distinguish explanatory warning words from actual SDK and input-field identifiers.
+- Result: the corrected contract test guards against gateway/card-field introduction while allowing the warning users must see.
+
+## Experiment 036 - Accessibility contract guard
+
+- Scope: prevent regressions in the implemented keyboard and assistive-technology baseline.
+- Result: a source contract test verifies skip navigation, labeled chat input, live chat region, semantic dialogs, and modal labeling.
+- Verification: accessibility contract, payment safety contract, frontend build, API smoke, authentication security, compilation, and diff checks passed.
+- Limitation: this guard does not replace a full WCAG audit or real screen-reader matrix.
+
+## Experiment 031 - Technical delivery documentation
+
+- Scope: consolidate implementation decisions, safety boundaries, verification evidence, and demo steps for handoff/interview preparation.
+- Result: added a technical handbook and runnable demo runbook without introducing code or external dependencies.
+- Verification: documentation reflects the current 100/100 deterministic AI score, local performance baseline, demo-only payment decision, and explicit production limitations.
+
+## Experiment 005 — Conversation follow-up grounding
+
+- Failure: a persisted follow-up question could select an unrelated product because prior product IDs were not stored.
+
+- Root cause: conversation history contained text but not structured result context.
+- Fix: assistant messages now persist product IDs; cheaper/most-expensive follow-ups resolve against that set.
+-
+## Experiment 037 - Live browser verification boundary
+
+- Scope: run the isolated backend/frontend together and verify the current storefront through a browser.
+- Result: backend and Vite both started successfully on temporary isolated ports; the in-app browser timed out because localhost is not routable from its separate sandbox.
+- Root cause: browser/network isolation, not an application startup or test failure.
+- Verification: application startup logs were clean; previously recorded API, frontend safety/accessibility, build, performance, concurrency, and deterministic AI checks remain passing.
+- Limitation: the newest browser pass is not certified until a browser surface with access to the host-local ports is available.
+- Verification: isolated test passed with the cheaper phone returned at ₹21,999; browser follow-up path was rechecked after the fix.

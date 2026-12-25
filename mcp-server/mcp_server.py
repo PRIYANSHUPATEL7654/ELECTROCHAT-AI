@@ -3,10 +3,12 @@ import httpx
 from mcp.server.fastmcp import FastMCP
 
 API_URL = os.getenv("STORE_API_URL", "http://localhost:8000").rstrip("/")
-ADMIN_API_KEY = os.getenv("STORE_ADMIN_API_KEY", "change-this-admin-key")
+ADMIN_API_KEY = os.getenv("STORE_ADMIN_API_KEY")
 mcp = FastMCP("Electronics Chatbot Store")
 
 async def call(path: str, method: str = "GET", payload: dict | None = None, admin: bool = False):
+    if admin and not ADMIN_API_KEY:
+        raise RuntimeError("STORE_ADMIN_API_KEY must be set for admin MCP operations")
     headers = {"X-Admin-Key": ADMIN_API_KEY} if admin else {}
     async with httpx.AsyncClient(timeout=20) as client:
         response = await client.request(method, f"{API_URL}{path}", json=payload, headers=headers)

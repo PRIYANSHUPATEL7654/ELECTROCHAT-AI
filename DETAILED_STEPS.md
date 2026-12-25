@@ -42,7 +42,7 @@ Open `backend/.env` and set a private key, for example:
 
 ```env
 DATABASE_URL=sqlite:///./electronics_store.db
-ADMIN_API_KEY=change-this-admin-key
+ADMIN_API_KEY=<generate-a-private-random-key>
 ```
 
 5. Start the API:
@@ -100,17 +100,10 @@ I want to buy a smartwatch
 ## 4. Use the admin panel
 
 1. Open `http://localhost:5173/admin`.
-2. The requested demo credentials are:
-
-```text
-Username: admin
-Password: admin123
-```
-
-3. Enter the value of `ADMIN_API_KEY` from `backend/.env`. The local default is `change-this-admin-key`.
-4. Use the Products tab to add, edit, or delete products.
-5. Use the Orders tab to see customers, addresses, ordered items, totals, and statuses.
-6. The UI sends the API key as `X-Admin-Key`; the backend rejects protected requests with a 401 response if the key is missing or wrong.
+2. Enter the private value of `ADMIN_API_KEY` from `backend/.env`.
+3. Use the Products tab to add, edit, or delete products.
+4. Use the Orders tab to see customers, addresses, ordered items, totals, and statuses.
+5. The UI sends the API key as `X-Admin-Key`; the backend rejects protected requests with a 401 response if the key is missing or wrong.
 
 ## 5. Test with Postman
 
@@ -121,7 +114,7 @@ Password: admin123
 
 ```text
 baseUrl = http://localhost:8000
-adminKey = change-this-admin-key
+adminKey = <paste-the-private-backend-admin-key>
 ```
 
 5. Run `Health`, then `List products`. The list should contain 50 seeded products on a fresh database.
@@ -168,7 +161,7 @@ docker compose down -v
 6. Add environment variables:
 
 ```text
-ADMIN_API_KEY = a-long-random-secret
+ADMIN_API_KEY = <set-a-private-random-secret-in-render>
 DATABASE_URL = sqlite:///./electronics_store.db
 ```
 
@@ -211,7 +204,7 @@ python -m pip install -r requirements.txt
 
 ```powershell
 $env:STORE_API_URL="http://localhost:8000"
-$env:STORE_ADMIN_API_KEY="change-this-admin-key"
+$env:STORE_ADMIN_API_KEY="<set-the-private-backend-admin-key>"
 ```
 
 4. Run the MCP server:
@@ -236,7 +229,7 @@ Example Windows configuration shape:
       "args": ["C:\\Projects\\electronics-chatbot-store\\mcp-server\\mcp_server.py"],
       "env": {
         "STORE_API_URL": "http://localhost:8000",
-        "STORE_ADMIN_API_KEY": "change-this-admin-key"
+        "STORE_ADMIN_API_KEY": "<paste-the-private-backend-admin-key>"
       }
     }
   }

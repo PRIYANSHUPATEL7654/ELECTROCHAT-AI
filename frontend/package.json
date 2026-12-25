@@ -3,7 +3,7 @@
   "private": true,
   "version": "1.0.0",
   "type": "module",
-  "scripts": {"dev": "vite", "build": "vite build", "preview": "vite preview"},
+  "scripts": {"dev": "vite", "build": "vite build", "preview": "vite preview", "test:safety": "node tests/test_demo_payment_contract.mjs", "test:accessibility": "node tests/test_accessibility_contract.mjs"},
   "dependencies": {"@vitejs/plugin-react": "latest", "vite": "latest", "react": "latest", "react-dom": "latest", "tailwindcss": "^3.4.17", "autoprefixer": "latest", "postcss": "latest"},
   "devDependencies": {}
 }

@@ -69,5 +69,18 @@ def seed_products(db: Session) -> None:
     if (db.scalar(select(func.count(Product.id))) or 0) >= 50:
         return
     for name, description, price, category, stock in PRODUCTS:
-        db.add(Product(name=name, description=description, price=price, category=category, stock=stock, image_url=IMAGES[category]))
+        db.add(Product(
+            name=name,
+            description=description,
+            price=price,
+            category=category,
+            stock=stock,
+            image_url=IMAGES[category],
+            availability="in_stock" if stock else "out_of_stock",
+            low_stock_threshold=5,
+            metadata_json={
+                "source": "synthetic_demo_catalog",
+                "specifications_verified": False,
+            },
+        ))
     db.commit()

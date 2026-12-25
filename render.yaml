@@ -2,16 +2,31 @@ services:
   - type: web
     name: electronics-store-api
     env: docker
+    plan: free
     dockerfilePath: ./backend/Dockerfile
     dockerContext: ./backend
     envVars:
+      - key: ENVIRONMENT
+        value: production
       - key: ADMIN_API_KEY
         sync: false
       - key: DATABASE_URL
-        value: sqlite:///./electronics_store.db
+        # Supply the Neon pooled PostgreSQL connection string in Render.
+        sync: false
+      - key: AUTH_SECRET
+        sync: false
+      - key: CORS_ALLOWED_ORIGINS
+        sync: false
+      - key: RATE_LIMIT_ENABLED
+        value: "true"
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: GEMINI_MODEL
+        value: gemini-3.8-flash
   - type: web
     name: electronics-store-ui
     env: docker
+    plan: free
     dockerfilePath: ./frontend/Dockerfile
     dockerContext: ./frontend
     envVars:

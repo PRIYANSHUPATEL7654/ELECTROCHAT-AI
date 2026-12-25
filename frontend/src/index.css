@@ -6,3 +6,12 @@
 body { margin: 0; min-width: 320px; background: #f8fafc; color: #0f172a; font-family: 'DM Sans', sans-serif; }
 h1,h2,h3,button { font-family: 'Space Grotesk', sans-serif; }
 .glass { background: rgba(255,255,255,.78); backdrop-filter: blur(16px); }
+@keyframes activity-progress {
+    0% {
+        transform: translateX(-120%);
+    }
+
+    100% {
+        transform: translateX(280%);
+    }
+}

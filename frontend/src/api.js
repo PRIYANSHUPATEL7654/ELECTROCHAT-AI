@@ -1,23 +1,50 @@
 export const API = import.meta.env.VITE_API_URL || 'http://localhost:8000'
+const DEFAULT_TIMEOUT_MS = Number(import.meta.env.VITE_API_TIMEOUT_MS || 15000)
 
 export async function request(path, options = {}) {
-  const {headers: customHeaders = {}, ...otherOptions} = options
+  const {
+    headers: customHeaders = {},
+    timeoutMs = DEFAULT_TIMEOUT_MS,
+    signal: externalSignal,
+    ...otherOptions
+  } = options
+  const controller = new AbortController()
+  const timeout = window.setTimeout(() => controller.abort(), timeoutMs)
 
-  const response = await fetch(`${API}${path}`, {
-    ...otherOptions,
-    headers: {
-      'Content-Type': 'application/json',
-      ...customHeaders,
-    },
-  })
-
-  const data = await response.json().catch(() => ({}))
-
-  if (!response.ok) {
-    throw new Error(data.detail || 'Request failed')
+  if (externalSignal) {
+    if (externalSignal.aborted) controller.abort()
+    else externalSignal.addEventListener('abort', () => controller.abort(), {once: true})
   }
 
-  return data
+  try {
+    const response = await fetch(`${API}${path}`, {
+      ...otherOptions,
+      signal: controller.signal,
+      headers: {
+        'Content-Type': 'application/json',
+        ...customHeaders,
+      },
+    })
+
+    const data = await response.json().catch(() => ({}))
+
+    if (!response.ok) {
+      const error = new Error(data.detail || 'Request failed')
+      error.status = response.status
+      throw error
+    }
+
+    return data
+  } catch (error) {
+    if (error.name === 'AbortError') {
+      const timeoutError = new Error(`Request timed out after ${timeoutMs / 1000}s`)
+      timeoutError.status = 408
+      throw timeoutError
+    }
+    throw error
+  } finally {
+    window.clearTimeout(timeout)
+  }
 }
 
 export function updateOrderStatus(orderId, nextStatus, adminKey) {
