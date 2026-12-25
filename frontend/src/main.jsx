@@ -119,7 +119,7 @@ const activityMessages = [
 ]
 
 
-function ProductCard({product, onOrder, onCompare, selected}) {
+function ProductCard({product, onOrder, onCompare, selected, authToken}) {
   return (
     <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm transition hover:-translate-y-1 hover:shadow-lg">
       <img
@@ -168,7 +168,7 @@ function ProductCard({product, onOrder, onCompare, selected}) {
               onClick={() => onOrder(product)}
               className="rounded-xl bg-slate-900 px-3 py-2 text-xs font-semibold text-white disabled:cursor-not-allowed disabled:opacity-40"
             >
-              Order now
+              {authToken ? 'Order now' : 'Sign in to order'}
             </button>
           </div>
         </div>
@@ -496,6 +496,7 @@ function Storefront() {
   const [input, setInput] = useState('')
   const [busy, setBusy] = useState(false)
   const [order, setOrder] = useState(null)
+  const [pendingOrder, setPendingOrder] = useState(null)
   const [activityIndex, setActivityIndex] = useState(0)
   const [conversationId, setConversationId] = useState(null)
   const [compareSelection, setCompareSelection] = useState([])
@@ -509,6 +510,26 @@ function Storefront() {
 
   const messagesEndRef = useRef(null)
   const busyRef = useRef(false)
+
+  function requestOrder(product) {
+    if (!authToken) {
+      setPendingOrder(product)
+      setAccountOpen(true)
+      return
+    }
+
+    setOrder(product)
+  }
+
+  function handleAuthenticated(token) {
+    setAuthToken(token)
+    setAccountOpen(false)
+
+    if (pendingOrder) {
+      setOrder(pendingOrder)
+      setPendingOrder(null)
+    }
+  }
 
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({
@@ -765,9 +786,10 @@ function Storefront() {
                   <ProductCard
                     key={product.id}
                     product={product}
-                    onOrder={setOrder}
+                    onOrder={requestOrder}
                     onCompare={toggleCompare}
                     selected={compareSelection.some(item => item.id === product.id)}
+                    authToken={authToken}
                   />
                 ))}
               </div>
@@ -886,9 +908,10 @@ function Storefront() {
                         <ProductCard
                           key={product.id}
                           product={product}
-                          onOrder={setOrder}
+                          onOrder={requestOrder}
                           onCompare={toggleCompare}
                           selected={compareSelection.some(item => item.id === product.id)}
+                          authToken={authToken}
                         />
                       ))}
                     </div>
@@ -967,7 +990,7 @@ function Storefront() {
         <AccountModal
           token={authToken}
           close={() => setAccountOpen(false)}
-          onAuthenticated={setAuthToken}
+          onAuthenticated={handleAuthenticated}
           onLogout={() => setAuthToken('')}
         />
       )}
@@ -1067,11 +1090,9 @@ function StatCard({label, value, detail, tone}) {
 
 
 function Admin() {
-  const storedKey = localStorage.getItem('adminKey') || ''
-
-  const [key, setKey] = useState(storedKey)
-  const [authed, setAuthed] = useState(Boolean(storedKey))
-  const [checking, setChecking] = useState(Boolean(storedKey))
+  const [key, setKey] = useState('')
+  const [authed, setAuthed] = useState(false)
+  const [checking, setChecking] = useState(false)
   const [products, setProducts] = useState([])
   const [orders, setOrders] = useState([])
   const [auditEvents, setAuditEvents] = useState([])
@@ -1133,13 +1154,10 @@ function Admin() {
       return
     }
 
-    localStorage.setItem('adminKey', key.trim())
     setAuthed(true)
   }
 
   function logout() {
-    localStorage.removeItem('adminKey')
-
     setAuthed(false)
     setProducts([])
     setOrders([])
