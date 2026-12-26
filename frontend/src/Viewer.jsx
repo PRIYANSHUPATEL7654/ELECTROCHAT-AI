@@ -15,6 +15,11 @@ export const assistant = { name: 'assistant', category: 'Assistant' }
 
 export function Viewer({ product, detail = false, suspended = false, accent = '#087f70' }) {
   const canvas = useRef(null)
+  const sceneRef = useRef(null)
+  const productRef = useRef(product)
+  const orbRef = useRef(product === assistant)
+  productRef.current = product
+  orbRef.current = product === assistant
   const drag = useRef(null)
   const pose = useRef({ x: 0, y: 0, zoom: 1 })
   const auto = useRef(
@@ -52,7 +57,7 @@ export function Viewer({ product, detail = false, suspended = false, accent = '#
         }
         last = time
       }
-      const drift = auto.current ? Math.sin(time * 0.00063) * (orb ? 0.54 : 0.23) : 0
+      const drift = auto.current ? Math.sin(time * 0.00063) * (orbRef.current ? 0.54 : 0.23) : 0
       scene.draw(p.y + drift, p.x, p.zoom)
       if (auto.current) schedule()
     }
@@ -87,7 +92,9 @@ export function Viewer({ product, detail = false, suspended = false, accent = '#
         .then(({ studio }) => {
           if (disposed) return
           scene = studio(el)
-      scene.set(product.category==='Assistant'?{...product,accent}:product)
+          sceneRef.current = scene
+          const latest = productRef.current
+          scene.set(latest.category === 'Assistant' ? { ...latest, accent } : latest)
           observer = new ResizeObserver(resize)
           observer.observe(el)
           resize()
@@ -105,9 +112,17 @@ export function Viewer({ product, detail = false, suspended = false, accent = '#
       reduce.removeEventListener('change', stop)
       el.removeEventListener('redraw', schedule)
       el.removeEventListener('webglcontextlost', fail)
+      if (sceneRef.current === scene) sceneRef.current = null
       scene?.dispose()
     }
-  }, [product,accent])
+  }, [hasModel(product)])
+  useEffect(() => {
+    const scene = sceneRef.current
+    if (!scene || !hasModel(product)) return
+    scene.set(product.category === 'Assistant' ? { ...product, accent } : product)
+    pose.current = { x: 0, y: 0, zoom: 1 }
+    canvas.current?.dispatchEvent(new Event('redraw'))
+  }, [product, accent])
   useEffect(() => {
     if (!suspended) canvas.current?.dispatchEvent(new Event('redraw'))
   }, [suspended])

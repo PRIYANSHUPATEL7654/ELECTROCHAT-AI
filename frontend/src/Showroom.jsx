@@ -315,7 +315,7 @@ export function Showroom({
                       View product <ArrowUpRight />
                     </button>
                   </div>
-                  <Viewer key={current.id} product={current} suspended={modalOpen} accent="#087f70" />
+                  <Viewer product={current} suspended={modalOpen} accent="#087f70" />
                   {slides.length > 1 && (
                     <div className="slide-nav">
                       <button aria-label="Previous product" onClick={() => changeSlide(-1)}>

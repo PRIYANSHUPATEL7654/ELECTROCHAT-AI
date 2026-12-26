@@ -98,11 +98,19 @@ async function checkShowroom() {
   const emerald = await page.locator('.hero').evaluate((el) => getComputedStyle(el).backgroundImage)
   assert.match(emerald, /rgb\(8, 127, 112\)/i)
   const initialFeature = await page.locator('.hero h1').innerText()
+  await page.locator('.spotlight canvas:visible').waitFor()
+  await page.evaluate(() => (window.__featuredCanvas = document.querySelector('.spotlight canvas')))
   await page.waitForFunction(
     (previousFeature) => document.querySelector('.hero h1')?.innerText !== previousFeature,
     initialFeature,
     { timeout: 3800 },
   )
+  assert.equal(
+    await page.evaluate(() => window.__featuredCanvas === document.querySelector('.spotlight canvas')),
+    true,
+    'featured product changes should reuse the mounted 3D canvas',
+  )
+  console.log('PASS: featured product changes reuse the existing 3D viewer')
   console.log('PASS: featured product rotates automatically every three seconds')
   assert.equal(await page.getByLabel('Color theme').count(),0)
   const sendButton=page.getByRole('button',{name:'Send'})

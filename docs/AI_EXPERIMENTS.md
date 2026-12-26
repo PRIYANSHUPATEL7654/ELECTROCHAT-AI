@@ -380,3 +380,9 @@ available. No production setting or database was changed during this experiment.
 - Goal: automatically advance the featured product every three seconds.
 - Implementation: the hero advances through featured catalog entries on a three-second interval and pauses during pointer/keyboard interaction, modal use, or chat mode.
 - Verification: the browser showroom waited for and observed an automatic product change, then passed the existing six-viewport, order, account, and 3D viewer checks. No external calls or product data changes were made.
+# Experiment 044 — Reuse the featured 3D viewer (2026-12-26)
+
+- Problem: carousel updates appeared to load twice because the keyed viewer was recreated per product, repeating WebGL initialization and poster-to-canvas transition.
+- Change: retain one viewer/renderer and call its existing scene update path for each featured product.
+- Measurement: production build passed; isolated showroom browser test passed. The same canvas element remained mounted after automatic carousel advance, and the three-second rotation check passed. This verifies renderer reuse in the tested browser environment; it is not a benchmark of every GPU/browser combination.
+

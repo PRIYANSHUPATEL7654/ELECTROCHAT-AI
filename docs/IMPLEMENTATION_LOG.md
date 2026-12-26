@@ -196,3 +196,10 @@
 - Added API, accessibility-contract, and showroom coverage for account and order details.
 - Added three-second featured-product rotation. Rotation pauses while the customer hovers or focuses the hero, opens a modal, or switches to chat.
 - Verification: isolated backend API smoke passed; frontend production build and accessibility contract passed; browser showroom passed across six viewport sizes, account/order details, and carousel rotation. Build retains the existing advisory that the 3D model chunk is 533.66 kB minified.
+# Featured carousel viewer reuse (2026-12-26)
+
+- Removed the featured product key that forced React to unmount and recreate the WebGL viewer for every slide.
+- The viewer now retains its renderer and canvas, updating the model in place when the product changes. The product poster remains for initial WebGL startup only, rather than flashing again for each carousel advance.
+- Added a browser regression assertion that the same featured canvas element survives a timed product change.
+- Verification: `npm run build` passed; `npm run test:showroom` passed, including the new assertion that the same canvas DOM element remains mounted after automatic product rotation. Existing advisory remains that the 3D model chunk is 533.66 kB minified.
+
