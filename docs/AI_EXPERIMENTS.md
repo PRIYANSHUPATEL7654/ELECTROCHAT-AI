@@ -302,3 +302,24 @@ Existing behavior includes Gemini function calling for product search, lookup, a
 - Failure: category detection saw the first category and generic search returned only the final accessory match.
 - Change: category-anchor splitting handles commas and final conjunctions; `watch` and `power bank` aliases are recognized; mid-range selection uses the category median price; power-bank capacity is extracted from grounded `mAh` descriptions.
 - Expected result: one response contains phone, laptop, smartwatch, camera, and accessory results, including PixelPeak Ultra, ThinkLite 15, UrbanWatch 2, and PowerBank Pro 20K.
+
+## Experiment 039 — Expanded category coverage
+
+The original seven categories became fifteen. The new collection supplies category
+aliases for deterministic search and Gemini tool routing. The camera keyword by
+itself used to trigger a single-item lookup. It now needs a named product for
+that shortcut. A second risk came from interpreting SSD storage on a laptop as
+an extra product. The category matcher keeps this phrase with the laptop.
+Gemini searches for one of several named categories now respect the specific
+tool request instead of forcing the same category onto every call.
+
+In isolated SQLite, the expanded test passed 20 chat queries including one result
+per category, a combined tablet/monitor/TV request, speaker budget filtering and
+laptops with SSD storage. A direct tool test returned televisions for the TV
+portion of a monitor/TV query. The existing evaluations passed 12/12 and 100/100.
+The first API smoke run failed because its implicit cheaper follow-up contradicted
+explicit-only history. The revised prompt names the prior phones. The first
+Gemini contract run failed because the mock client rejected http_options.
+The mock now verifies the timeout, single attempt and category prompt.
+No external model calls were made. These results measure deterministic routing
+and a mocked contract, not live Gemini accuracy.

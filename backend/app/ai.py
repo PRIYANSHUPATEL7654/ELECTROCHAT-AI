@@ -12,6 +12,7 @@ from google import genai
 from google.genai import types
 
 from .config import settings
+from .collection import CATEGORY_ALIASES as COLLECTION_ALIASES
 from .database import SessionLocal
 from .models import Product
 from .knowledge import retrieve_documents
@@ -19,7 +20,7 @@ from .knowledge import retrieve_documents
 
 logger = logging.getLogger(__name__)
 
-# Keep the total request inside the storefront's 15-second client budget. The
+# Keep the total request inside the storefront's 30-second client budget. The
 # SDK defaults to several retries, which made an unavailable Gemini endpoint
 # delay the deterministic catalog fallback for nearly a minute.
 GEMINI_TIMEOUT_SECONDS = 4
@@ -88,6 +89,7 @@ TOOLS = [
 
 
 CATEGORY_ALIASES = {
+    **COLLECTION_ALIASES,
     "phone": "Phones",
     "phones": "Phones",
     "mobile": "Phones",
@@ -115,21 +117,28 @@ CATEGORY_ALIASES = {
 }
 
 
+CATEGORY_PATTERN = re.compile(
+    r"(?<![a-z])(?:" + "|".join(re.escape(alias) for alias in sorted(CATEGORY_ALIASES, key=len, reverse=True)) + r")(?![a-z])",
+    flags=re.IGNORECASE,
+)
+
+
+def category_matches(message: str) -> list[re.Match]:
+    matches = []
+    for match in CATEGORY_PATTERN.finditer(message):
+        # A laptop with SSD storage is one request, whereas "laptop and SSD"
+        # asks for two different products.
+        if matches and CATEGORY_ALIASES[match.group().lower()] == "Storage":
+            between = message[matches[-1].end():match.start()]
+            if not re.search(r",|\band\b|\balso\b", between, re.IGNORECASE):
+                continue
+        matches.append(match)
+    return matches
+
+
 def detect_category(message: str) -> str | None:
-    normalized = message.lower()
-
-    for alias, category in sorted(
-        CATEGORY_ALIASES.items(),
-        key=lambda item: len(item[0]),
-        reverse=True,
-    ):
-        if re.search(
-            rf"(?<![a-z]){re.escape(alias)}(?![a-z])",
-            normalized,
-        ):
-            return category
-
-    return None
+    matches = category_matches(message)
+    return CATEGORY_ALIASES[matches[0].group().lower()] if matches else None
 
 
 def detect_sort_order(message: str) -> str:
@@ -185,12 +194,7 @@ def split_multi_intent_request(message: str) -> list[str]:
     ``phones in stock and under 30000`` still behave as one query.
     """
     normalized = message.strip()
-    aliases = sorted(CATEGORY_ALIASES, key=len, reverse=True)
-    category_pattern = re.compile(
-        r"(?<![a-z])(?:" + "|".join(re.escape(alias) for alias in aliases) + r")(?![a-z])",
-        flags=re.IGNORECASE,
-    )
-    matches = list(category_pattern.finditer(normalized))
+    matches = category_matches(normalized)
     if len(matches) < 2:
         return [normalized]
 
@@ -361,7 +365,12 @@ def execute_tool(
     if name == "search_products":
         search_arguments = dict(arguments)
 
+        categories = {CATEGORY_ALIASES[m.group().lower()] for m in category_matches(user_message)}
         category_hint = detect_category(user_message)
+        if len(categories) > 1:
+            requested = detect_category(str(arguments.get("category") or arguments.get("query", "")))
+            if requested in categories:
+                category_hint = requested
 
         if category_hint:
             search_arguments["category"] = category_hint
@@ -493,6 +502,8 @@ def ask_gemini(
         "You are ElectroChat AI, a helpful electronics store assistant. "
         "Answer using only results returned by catalog tools. "
         "Always call a tool for product questions. "
+        "Search separately for each requested category. Catalog categories include "
+        + ", ".join(sorted(set(CATEGORY_ALIASES.values()))) + ". "
         "Never invent product facts. "
         "Keep the answer concise; the application renders products as cards. "
         "For decreasing price or budget order, use price_desc. "
@@ -673,7 +684,6 @@ def answer_with_fallback(
                 "specifications",
                 "specs",
                 "processor",
-                "camera",
                 "battery",
                 "advantages",
                 "limitations",
@@ -684,7 +694,7 @@ def answer_with_fallback(
         )
         or (
             named_product_request
-            and any(term in normalized for term in ("available", "availability", "in stock"))
+            and any(term in normalized for term in ("available", "availability", "in stock", "camera"))
         )
     )
 
@@ -870,13 +880,14 @@ def answer_with_fallback(
             "from every category",
         )
     )
-    if all_categories_request and sort_by in {"price_asc", "price_desc"}:
+    if all_categories_request:
         category_rows = db.scalars(select(Product.category).distinct()).all()
         products = []
         for product_category in category_rows:
             category_result = search_products(
                 db,
                 category=product_category,
+                max_price=max_price,
                 min_stock=1 if requires_stock else None,
                 sort_by=sort_by,
                 limit=1,

@@ -51,7 +51,7 @@ def main() -> None:
                 "/chat",
                 json={
                     "conversation_id": conversation.json()["id"],
-                    "message": "Which one is cheaper?",
+                    "message": "Which one is cheaper among these phones?",
                 },
             )
             conversation_read = client.get(
@@ -311,7 +311,7 @@ def main() -> None:
             assert health.headers.get("x-content-type-options") == "nosniff"
             assert health.headers.get("x-frame-options") == "DENY"
             assert products.status_code == 200
-            assert len(products.json()) == 50
+            assert len(products.json()) == 82
             assert paged_products.status_code == 200
             assert len(paged_products.json()) == 3
             assert paged_products.json()[0]["id"] == 3
@@ -358,7 +358,7 @@ def main() -> None:
             assert notification_events.status_code == 200
             assert any(event["event_type"] == "automation.low_stock.completed" for event in notification_events.json())
             assert any(event["action"] == "automation_completed" for event in audit_events.json())
-            assert analytics.status_code == 200 and analytics.json()["products"]["count"] == 50
+            assert analytics.status_code == 200 and analytics.json()["products"]["count"] == 82
             assert created.status_code == 201
             assert created.json()["specifications"]["ram"] == "16GB"
             assert created.json()["metadata"]["source"] == "test"

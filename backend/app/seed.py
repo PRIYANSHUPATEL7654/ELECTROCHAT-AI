@@ -1,4 +1,5 @@
-from sqlalchemy import func, select
+from sqlalchemy import select
+from .collection import new_products
 from sqlalchemy.orm import Session
 from .models import Product
 
@@ -66,9 +67,12 @@ PRODUCTS = [
 ]
 
 def seed_products(db: Session) -> None:
-    if (db.scalar(select(func.count(Product.id))) or 0) >= 50:
+    # Only bootstrap the original catalog on an empty store. Never reset edited
+    # stock, reuse product IDs or reinsert individual items removed by admins.
+    existing = db.execute(select(Product.name, Product.metadata_json)).all()
+    if any((meta or {}).get("source") == "demo_collection_2" for _, meta in existing):
         return
-    for name, description, price, category, stock in PRODUCTS:
+    for name, description, price, category, stock in ([] if existing else PRODUCTS):
         db.add(Product(
             name=name,
             description=description,
@@ -83,4 +87,6 @@ def seed_products(db: Session) -> None:
                 "specifications_verified": False,
             },
         ))
+    names = {name.casefold() for name, _ in existing}
+    db.add_all(Product(**row) for row in new_products() if row["name"].casefold() not in names)
     db.commit()

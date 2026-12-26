@@ -3,8 +3,29 @@
   "private": true,
   "version": "1.0.0",
   "type": "module",
-  "scripts": {"dev": "vite", "build": "vite build", "preview": "vite preview", "test:safety": "node tests/test_demo_payment_contract.mjs", "test:accessibility": "node tests/test_accessibility_contract.mjs"},
-  "dependencies": {"@vitejs/plugin-react": "latest", "vite": "latest", "react": "latest", "react-dom": "latest", "tailwindcss": "^3.4.17", "autoprefixer": "latest", "postcss": "latest"},
-  "devDependencies": {}
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "test:safety": "node tests/test_demo_payment_contract.mjs",
+    "test:accessibility": "node tests/test_accessibility_contract.mjs",
+    "test:showroom": "node tests/showroom.mjs",
+    "preview:showroom": "node tests/showroom.mjs --preview",
+    "render:models": "node tests/render_models.mjs"
+  },
+  "dependencies": {
+    "@fontsource-variable/dm-sans": "^5.3.1",
+    "@vitejs/plugin-react": "latest",
+    "autoprefixer": "latest",
+    "lucide-react": "^0.544.0",
+    "postcss": "latest",
+    "react": "latest",
+    "react-dom": "latest",
+    "tailwindcss": "^3.4.17",
+    "three": "^0.180.0",
+    "vite": "latest"
+  },
+  "devDependencies": {
+    "playwright-core": "^1.56.1"
+  }
 }
-

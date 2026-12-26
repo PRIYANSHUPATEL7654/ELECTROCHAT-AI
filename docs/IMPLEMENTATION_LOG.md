@@ -134,3 +134,44 @@
 - Requested behavior: every new question must be independent unless the user explicitly refers to above products or the earlier conversation.
 - Fix: conversation history and prior-product comparison shortcuts are now enabled only for explicit references such as `among these`, `above products`, `previous results`, or `from our conversation`. New requests otherwise route from the current message alone.
 - Regression coverage: added an independent headphones-to-phones turn and updated the explicit cheaper follow-up to say `among these phones`.
+
+## Expanded catalog and 3D showroom — local milestone
+
+- Added 32 demo items in tablets, monitors, televisions, speakers, projectors,
+  routers, controllers and storage. Changes live in backend/app/collection.py,
+  seed.py and ai.py. The seed checks collection metadata, adds missing names
+  on upgrade and preserves existing IDs and stock. A 50-item upgrade test
+  with a stock edit and a repeated seed produced 82 unique items. If every
+  second-collection marker is removed, the next startup can seed that group again.
+- Reworked frontend/src/main.jsx and index.css. Added Showroom.jsx, Viewer.jsx,
+  models.js, store.css and 83 generated WebP previews under public/models.
+  Updated Vite and npm configuration. Three.js provides the interactive scene,
+  Lucide supplies icons, and DM Sans is bundled locally. Static renders keep
+  the grid lightweight and supply the WebGL fallback. These fictional products
+  share geometry by type. Individual model renders are illustrative.
+- The first dependency fetch failed in the network sandbox and succeeded on
+  authorized retry. Switched from a missing latin.css font entry to index.css.
+  A first build duplicated public previews through a glob import. A Vite
+  filename manifest removed those duplicate assets. The dynamic Three.js
+  chunk still triggers Vite's 500 kB advisory (about 137 kB compressed).
+- In frontend, npm run render:models generates posters. npm run test:showroom
+  runs Playwright Core against local Chrome, FastAPI and temporary SQLite.
+  npm run preview:showroom starts a separate isolated preview. The initial
+  browser test found ambiguous save buttons when chat and catalog showed the
+  same product. Scoping the assertion to the catalog fixed it. Screenshot
+  review also prompted separating the rotation control from the model.
+- Browser checks passed at 1920×880, 1280×720, 1024×600, 768×960, 390×844 and
+  320×568 for page overflow. The flow covered mobile chat, switching featured
+  models, keyboard rotation, zoom, saved items, filter/sort, comparison,
+  registration, pending order, demo-only preview and order creation, reduced
+  motion and unavailable WebGL. The accessibility contract now checks the
+  extracted components after its initial single-file assertion failed.
+  Frontend build, accessibility markers and payment safety contract passed.
+- Backend tests under backend/tests run with python -m tests.test_NAME for
+  expanded_catalog, api_smoke, ai_evaluation, ai_evaluation_100, gemini_contract
+  and performance_smoke. See experiment 039 for initial failures and fixes.
+  Thirty local fallback requests measured 33.79 ms median and 42.98 ms p95.
+  No comparable baseline or live model latency measurement was collected.
+- Remaining checks include physical mobile GPU performance, a screen-reader
+  audit and live provider validation. Publishing and adding products to a
+  hosted database require separate user authorization. No new paid services.

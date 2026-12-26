@@ -1,8 +1,12 @@
 import {readFile} from 'node:fs/promises'
 
-const source = await readFile(new URL('../src/main.jsx', import.meta.url), 'utf8')
+const source = (await Promise.all(['main','Showroom','Viewer'].map(name =>
+  readFile(new URL('../src/'+name+'.jsx',import.meta.url),'utf8')))).join('\n')
 const requiredMarkers = [
   'Skip to chat',
+  'aria-label="Search products"',
+  'aria-labelledby="product-title"',
+  'aria-label="Reset view"',
   'aria-live="polite"',
   'aria-label="Ask ElectroChat AI a product question"',
   'role="dialog"',

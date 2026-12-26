@@ -2,6 +2,10 @@
 import React, {useEffect, useRef, useState} from 'react'
 import {createRoot} from 'react-dom/client'
 import './index.css'
+import './store.css'
+import {ArrowUp, ArrowUpRight, Laptop, Headphones, Smartphone, Sparkles} from 'lucide-react'
+import {Showroom, Card, categories} from './Showroom'
+import {Viewer, assistant, poster} from './Viewer'
 import {request} from './api'
 
 const money = value => `₹${Number(value).toLocaleString('en-IN')}`
@@ -105,8 +109,8 @@ const initial = {
   answer: 'Hi! I’m ElectroChat AI. Ask me about phones, laptops, headphones, prices, stock, or recommendations.',
   products: [],
   suggestions: [
-    'Show me phones',
-    'Find budget laptops',
+    'Show me phones under ₹30,000',
+    'Find laptops for coding',
     'Recommend headphones',
   ],
 }
@@ -117,65 +121,6 @@ const activityMessages = [
   'Checking relevant store information…',
   'Preparing your response…',
 ]
-
-
-function ProductCard({product, onOrder, onCompare, selected, authToken}) {
-  return (
-    <div className="min-w-0 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm transition hover:-translate-y-1 hover:shadow-lg">
-      <img
-        src={product.image_url}
-        alt={product.name}
-        className="h-36 w-full object-cover"
-      />
-
-      <div className="p-4">
-        <div className="mb-1 flex items-start justify-between gap-2">
-          <h3 className="font-bold leading-tight">{product.name}</h3>
-
-          <span className="rounded-full bg-indigo-50 px-2 py-1 text-xs font-semibold text-indigo-700">
-            {product.category}
-          </span>
-        </div>
-
-        <p className="mt-2 line-clamp-2 text-sm text-slate-500">
-          {product.description}
-        </p>
-
-        <div className="mt-4 flex items-end justify-between gap-3">
-          <div>
-            <p className="text-lg font-bold text-slate-900">
-              {money(product.price)}
-            </p>
-
-            <p className={product.stock ? 'text-xs text-emerald-600' : 'text-xs text-red-600'}>
-              {product.stock
-                ? `${product.stock} in stock`
-                : 'Out of stock'}
-            </p>
-          </div>
-
-          <div className="grid min-w-0 flex-1 grid-cols-2 gap-2">
-            <button
-              onClick={() => onCompare(product)}
-              className={selected
-                ? 'min-w-0 rounded-xl bg-indigo-100 px-2 py-2 text-[11px] font-bold leading-tight text-indigo-700'
-                : 'min-w-0 rounded-xl border border-slate-200 px-2 py-2 text-[11px] font-bold leading-tight text-slate-600 hover:border-indigo-300'}
-            >
-              {selected ? 'Compared' : 'Compare'}
-            </button>
-            <button
-              disabled={!product.stock}
-              onClick={() => onOrder(product)}
-              className="min-w-0 rounded-xl bg-slate-900 px-2 py-2 text-[11px] font-semibold leading-tight text-white disabled:cursor-not-allowed disabled:opacity-40"
-            >
-              {authToken ? 'Order now' : 'Sign in to order'}
-            </button>
-          </div>
-        </div>
-      </div>
-    </div>
-  )
-}
 
 
 function AccountModal({close, token, onAuthenticated, onLogout}) {
@@ -310,8 +255,8 @@ function OrderModal({product, close, authToken}) {
           <>
             <div className="text-4xl">🎉</div>
 
-            <h2 className="mt-3 text-2xl font-bold">
-              Order #{done.id} placed!
+            <h2 id="order-dialog-title" className="mt-3 text-2xl font-bold">
+              Demo order #{done.id} placed!
             </h2>
 
             <div className="mt-3 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
@@ -319,8 +264,7 @@ function OrderModal({product, close, authToken}) {
             </div>
 
             <p className="mt-2 text-slate-600">
-              Your total is {money(done.total_amount)}.
-              We’ll use your contact details for delivery updates.
+              Your demo total is {money(done.total_amount)}. No payment or shipment will occur.
             </p>
 
             <button
@@ -471,20 +415,6 @@ function ActivityIndicator({message}) {
 }
 
 
-function MotionBackdrop() {
-  return (
-    <div aria-hidden="true" className="motion-backdrop">
-      <div className="motion-grid" />
-      <div className="motion-orb motion-orb-one" />
-      <div className="motion-orb motion-orb-two" />
-      <div className="motion-orb motion-orb-three" />
-      <div className="motion-scanline" />
-      <div className="motion-noise" />
-    </div>
-  )
-}
-
-
 function Storefront() {
   const [messages, setMessages] = useState([
     {
@@ -537,12 +467,10 @@ function Storefront() {
     const panel = messagesPanelRef.current
     if (!panel) return
 
-    // Scroll only the chat list, never the document. This prevents a new
-    // activity tick from pulling the storefront viewport back to the chat.
-    panel.scrollTo({
-      top: panel.scrollHeight,
-      behavior: 'smooth',
-    })
+    // Leave the first result visible even for long lists of product cards.
+    const last=panel.querySelector(`[data-message="${messages.length-1}"]`)
+    if (!last) return
+    panel.scrollTop += last.getBoundingClientRect().top-panel.getBoundingClientRect().top-16
   }, [messages])
 
   useEffect(() => {
@@ -565,7 +493,7 @@ function Storefront() {
   useEffect(() => {
     let active = true
 
-    request('/products?limit=100')
+    request('/products?limit=200')
       .then(result => {
         if (active) setCatalogProducts(Array.isArray(result) ? result : result.products || [])
       })
@@ -710,173 +638,63 @@ function Storefront() {
     }
   }
 
+  const [product,view]=useState(null)
+  const [saved,setSaved]=useState(()=>{
+    try {
+      const ids=JSON.parse(localStorage.getItem('savedProducts'))
+      return Array.isArray(ids)?ids:[]
+    } catch {return []}
+  })
+  function save(id) {
+    const next=saved.includes(id)?saved.filter(i=>i!==id):[...saved,id]
+    setSaved(next)
+    try {localStorage.setItem('savedProducts',JSON.stringify(next))} catch { /* session only */ }
+  }
+  const selected=p=>compareSelection.some(item=>item.id===p.id)
+  const actions={product,view,saved,save,token:authToken,order:requestOrder,selected,compare:toggleCompare,
+    full:p=>compareSelection.length>=4&&!selected(p),busy:compareBusy}
+  const modalOpen=!!(order||product||accountOpen||comparison)
+  const welcome=messages.length===1
   return (
-    <div className="electro-shell min-h-screen overflow-x-hidden xl:h-screen xl:min-h-0 xl:overflow-hidden">
-      <MotionBackdrop />
-
-      <a href="#storefront-chat" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-lg focus:bg-white focus:px-4 focus:py-2 focus:text-indigo-700">
-        Skip to chat
-      </a>
-
-      <header className="relative z-10 mx-auto flex w-full max-w-[1680px] shrink-0 flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6 lg:px-8">
-        <div className="flex min-w-0 items-center gap-3">
-          <div className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl border border-white/20 bg-white/10 text-xl text-white shadow-lg shadow-indigo-950/30 backdrop-blur">
-            ⚡
+    <div className="electro-shell">
+      <Showroom products={catalogProducts} loading={catalogLoading} error={catalogError}
+        account={()=>setAccountOpen(true)} actions={actions} modalOpen={modalOpen}
+        compareCount={compareSelection.length} clearComparison={()=>setCompareSelection([])} compareNow={openComparison}
+        chat={<section id="storefront-chat" tabIndex={-1} aria-labelledby="assistant-heading" className="desk">
+          <div className="desk-head">
+            <Sparkles/><h2 id="assistant-heading">AI assistant</h2>
+            <span className={catalogError?'offline':''}>{catalogError?'Offline':catalogLoading?'Connecting':'Online'}</span>
           </div>
-
-          <div>
-            <p className="font-bold text-white">ElectroChat AI</p>
-            <p className="text-xs text-slate-300">
-              Smart shopping, simple answers
-            </p>
-          </div>
-        </div>
-
-        <a
-          href="/admin"
-          className="rounded-xl border border-white/15 bg-white/10 px-4 py-2 text-sm font-semibold text-white backdrop-blur transition hover:bg-white/20"
-        >
-          Admin
-        </a>
-
-        <button
-          onClick={() => setAccountOpen(true)}
-          className="rounded-xl border border-indigo-300/40 bg-indigo-400/20 px-4 py-2 text-sm font-semibold text-indigo-100 backdrop-blur transition hover:bg-indigo-400/30"
-        >
-          {authToken ? 'My account' : 'Sign in'}
-        </button>
-      </header>
-
-      <main className="relative z-10 mx-auto grid w-full max-w-[1680px] gap-6 px-4 pb-8 sm:px-6 lg:px-8 xl:h-[calc(100dvh-76px)] xl:min-h-0 xl:overflow-hidden xl:pb-4 xl:items-stretch xl:grid-cols-[minmax(460px,0.78fr)_minmax(640px,1.22fr)]">
-
-        <section className="min-w-0 flex min-h-0 flex-col justify-center py-4 lg:py-8 xl:h-full xl:overflow-hidden xl:py-2 xl:pb-0">
-          <p className="mb-3 w-fit rounded-full border border-indigo-300/30 bg-indigo-400/15 px-3 py-1 text-sm font-semibold text-indigo-100 backdrop-blur">
-            LIVE PRODUCT Q&A + ORDERS
-          </p>
-
-          <h1 className="max-w-3xl text-4xl font-bold leading-[1.02] tracking-tight text-white sm:text-5xl lg:text-6xl xl:text-[clamp(3.25rem,5vw,4.75rem)]">
-            Find your next{' '}
-            <span className="text-indigo-600">
-              favorite gadget.
-            </span>
-          </h1>
-
-          <p className="mt-4 max-w-2xl text-base leading-7 text-slate-300 sm:text-lg sm:leading-8">
-            Ask natural questions. Compare products, check real stock,
-            and place an order without leaving the conversation.
-          </p>
-
-          <div className="mt-5 grid grid-cols-3 gap-3 text-center">
-            <div className="rounded-2xl border border-white/10 bg-white/10 p-3 backdrop-blur">
-              <p className="text-2xl font-bold text-white">50</p>
-              <p className="text-xs text-slate-300">products</p>
-            </div>
-
-            <div className="rounded-2xl border border-white/10 bg-white/10 p-3 backdrop-blur">
-              <p className="text-2xl font-bold text-white">24/7</p>
-              <p className="text-xs text-slate-300">assistant</p>
-            </div>
-
-            <div className="rounded-2xl border border-white/10 bg-white/10 p-3 backdrop-blur">
-              <p className="text-2xl font-bold text-white">1 tap</p>
-              <p className="text-xs text-slate-300">to order</p>
-            </div>
-          </div>
-
-          <div className="mt-5 min-h-0 min-w-0 flex flex-1 flex-col overflow-hidden rounded-3xl border border-white/15 bg-white/10 p-4 shadow-2xl shadow-indigo-950/20 backdrop-blur-xl">
-            <div className="mb-3 flex items-end justify-between gap-3">
-              <div>
-                <p className="text-xs font-bold uppercase tracking-wider text-indigo-200">Full catalog</p>
-                <h2 className="mt-1 text-lg font-bold text-white">Browse every product</h2>
+          <div ref={messagesPanelRef} aria-live="polite" aria-label="Chat messages" className={'messages '+(welcome?'welcome':'space-y-5')}>
+            {welcome&&<>
+              <div className="greeting">
+                <Viewer product={assistant} suspended={modalOpen}/>
+                <h3>How can I help?</h3>
+                <p>Find the right tech, compare specs<br/>or check what's in stock.</p>
               </div>
-              <span className="text-xs font-semibold text-slate-500">
-                {catalogLoading ? 'Loading…' : `${catalogProducts.length} items`}
-              </span>
-            </div>
-
-            {catalogError ? (
-              <p className="rounded-xl bg-red-50 p-3 text-sm text-red-600">Could not load the catalog: {catalogError}</p>
-            ) : (
-              <div aria-label="All products" className="grid h-[420px] auto-rows-max content-start items-start gap-3 overflow-y-auto pr-1 sm:grid-cols-2 xl:h-auto xl:min-h-0 xl:flex-1">
-                {catalogProducts.map(product => (
-                  <ProductCard
-                    key={product.id}
-                    product={product}
-                    onOrder={requestOrder}
-                    onCompare={toggleCompare}
-                    selected={compareSelection.some(item => item.id === product.id)}
-                    authToken={authToken}
-                  />
-                ))}
+              <div className="ideas">
+                <small>Try asking</small>
+                {initial.suggestions.map((text,i)=>{
+                  const Icon=[Smartphone,Laptop,Headphones][i]
+                  return <button key={text} onClick={()=>send(text)}><Icon/>{text}<ArrowUpRight/></button>
+                })}
               </div>
-            )}
-          </div>
-        </section>
-
-        <section id="storefront-chat" aria-labelledby="assistant-heading" className="glass min-w-0 flex min-h-[620px] flex-col overflow-hidden rounded-[2rem] border border-white/15 shadow-2xl shadow-indigo-950/30 xl:h-full xl:min-h-0 xl:max-h-none">
-
-          {compareSelection.length > 0 && (
-            <div className="border-b border-indigo-100 bg-indigo-50 px-5 py-3">
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <div>
-                  <p className="text-xs font-bold uppercase tracking-wider text-indigo-600">
-                    Comparison tray
-                  </p>
-                  <p className="mt-1 text-sm text-indigo-900">
-                    {compareSelection.length} product{compareSelection.length === 1 ? '' : 's'} selected. Choose at least two.
-                  </p>
-                </div>
-                <div className="flex flex-wrap gap-2">
-                  <button
-                    onClick={openComparison}
-                    disabled={compareSelection.length < 2 || compareBusy}
-                    className="rounded-xl bg-indigo-600 px-3 py-2 text-xs font-bold text-white disabled:opacity-40"
-                  >
-                    {compareBusy ? 'Comparing…' : 'Compare selected'}
-                  </button>
-                  <button
-                    onClick={() => setCompareSelection([])}
-                    className="rounded-xl border border-indigo-200 px-3 py-2 text-xs font-bold text-indigo-700"
-                  >
-                    Clear
-                  </button>
-                </div>
-              </div>
-            </div>
-          )}
-
-          <div className="flex items-center justify-between border-b border-slate-200/70 px-5 py-4">
-            <div>
-              <h2 id="assistant-heading" className="font-bold">
-                ElectroChat AI assistant
-              </h2>
-
-              <p className="flex items-center gap-1.5 text-xs text-emerald-600">
-                <span className="h-2 w-2 rounded-full bg-emerald-500" />
-                Online · store database connected
-              </p>
-            </div>
-
-            <span className="rounded-full bg-slate-100 px-3 py-1 text-xs text-slate-500">
-              AI shopping desk
-            </span>
-          </div>
-
-          <div ref={messagesPanelRef} aria-live="polite" aria-label="Chat messages" className="flex-1 space-y-5 overflow-y-auto p-5">
-
+            </>}
             {messages.map((message, index) => {
+              if (index===0) return null
               const isUser = message.role === 'user'
 
               return (
                 <div
                   key={index}
+                  data-message={index}
                   className={isUser ? 'ml-auto max-w-[82%]' : 'max-w-[95%]'}
                 >
 
                   <div
                     className={
                       isUser
-                        ? 'rounded-2xl rounded-br-sm bg-indigo-600 px-4 py-3 text-white'
+                        ? 'rounded-2xl rounded-br-sm bg-orange-700 px-4 py-3 text-white'
                         : 'rounded-2xl rounded-bl-sm bg-white px-4 py-3 shadow-sm'
                     }
                   >
@@ -919,17 +737,8 @@ function Storefront() {
                   </div>
 
                   {message.products?.length > 0 && (
-                    <div className="mt-3 grid max-h-[460px] auto-rows-max content-start items-start gap-3 overflow-y-auto pr-1 sm:grid-cols-2">
-                      {message.products.map(product => (
-                        <ProductCard
-                          key={product.id}
-                          product={product}
-                          onOrder={requestOrder}
-                          onCompare={toggleCompare}
-                          selected={compareSelection.some(item => item.id === product.id)}
-                          authToken={authToken}
-                        />
-                      ))}
+                    <div className="suggested-products">
+                      {message.products.map(product => <Card key={product.id} actions={actions} product={product}/>)}
                     </div>
                   )}
 
@@ -962,37 +771,13 @@ function Storefront() {
 
           </div>
 
-          <div className="border-t border-slate-200/70 p-4">
-            <div className="flex gap-2 rounded-2xl bg-white p-2 shadow-inner">
-
-              <input
-                aria-label="Ask ElectroChat AI a product question"
-                value={input}
-                onChange={event => setInput(event.target.value)}
-                onKeyDown={event => {
-                  if (event.key === 'Enter' && !event.shiftKey) {
-                    event.preventDefault()
-                    send()
-                  }
-                }}
-                placeholder="Try: show budget laptops in stock"
-                disabled={busy}
-                className="min-w-0 flex-1 bg-transparent px-3 py-2 outline-none disabled:opacity-60"
-              />
-
-              <button
-                onClick={() => send()}
-                disabled={busy || !input.trim()}
-                className="rounded-xl bg-slate-950 px-5 py-2 font-bold text-white transition hover:bg-indigo-600 disabled:cursor-not-allowed disabled:opacity-40"
-              >
-                {busy ? 'Wait…' : 'Send'}
-              </button>
-
-            </div>
-          </div>
-
-        </section>
-      </main>
+          <form className="composer" onSubmit={e=>{e.preventDefault();send()}}>
+            <input aria-label="Ask ElectroChat AI a product question" value={input}
+              onChange={event=>setInput(event.target.value)} placeholder="Ask about a product..." disabled={busy}/>
+            <button aria-label="Send" disabled={busy || !input.trim()}><ArrowUp/></button>
+          </form>
+        </section>}
+      />
 
       {order && (
         <OrderModal
@@ -1031,7 +816,7 @@ function Storefront() {
               {comparison.products.map(product => (
                 <div key={product.id} className="rounded-2xl border border-slate-200 p-4">
                   <div className="flex items-center gap-3">
-                    <img src={product.image_url} alt="" className="h-14 w-14 rounded-xl object-cover" />
+                    <img src={poster(product)} alt="" className="h-14 w-14 rounded-xl object-cover" />
                     <div>
                       <p className="font-bold">{product.name}</p>
                       <p className="text-sm text-indigo-600">{money(product.price)} · {product.stock} in stock</p>
@@ -1133,7 +918,7 @@ function Admin() {
 
     try {
       const [productData, orderData, auditData] = await Promise.all([
-        request('/products'),
+        request('/products?limit=200'),
         request('/orders', {headers}),
         request('/audit/events?limit=50', {headers}),
       ])
@@ -1728,13 +1513,7 @@ function Admin() {
                 }
                 className="w-full rounded-xl border border-slate-200 px-3 py-3 text-sm outline-none focus:border-indigo-500"
               >
-                <option>Phones</option>
-                <option>Laptops</option>
-                <option>Headphones</option>
-                <option>Earbuds</option>
-                <option>Smartwatches</option>
-                <option>Cameras</option>
-                <option>Accessories</option>
+                {[...new Set([...categories,...products.map(p=>p.category)])].map(c=><option key={c}>{c}</option>)}
               </select>
 
               <button className="mt-4 w-full rounded-xl bg-slate-950 py-3 font-bold text-white transition hover:bg-indigo-600">
@@ -1795,7 +1574,7 @@ function Admin() {
                         <td className="p-4">
                           <div className="flex items-center gap-3">
                             <img
-                              src={product.image_url}
+                              src={poster(product)}
                               alt=""
                               className="h-11 w-11 rounded-xl object-cover"
                             />

@@ -2,6 +2,16 @@
 
 ## Status
 
+### 3D storefront and expanded catalog (local)
+
+The local demo now has 82 products across 15 categories. The 32 additional items
+include structured specs. All 82 seeded products have illustrative previews,
+with category-based geometry and model variations. Search, category filters,
+price sorting, local favorites, comparison, the assistant, and sign-in before
+demo checkout are connected. The transactional forms and admin workspace remain
+standard controls. See the implementation log for the test matrix and remaining
+release checks. No production release is included in this milestone.
+
 | Milestone | Status | Evidence |
 |---|---|---|
 | Foundation and audit | Complete | Documentation, additive product schema, compatibility migration, and passing isolated API smoke test |
