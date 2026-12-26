@@ -175,3 +175,10 @@
 - Remaining checks include physical mobile GPU performance, a screen-reader
   audit and live provider validation. Publishing and adding products to a
   hosted database require separate user authorization. No new paid services.
+
+# 2026-12-26 - Preserve every category in broad product questions
+- Reported failure: a single question requesting a battery-focused phone, budget power bank, TV, speaker, and compatible watch returned only a phone.
+- Root causes: `powerbank` without a space was not a category alias; `connect to any phone` was incorrectly treated as another product clause; failed segmentation fell back to the whole message and selected its first category. With Gemini configured, multi-part catalog questions could also be delegated as a single tool-choice interaction and omit categories.
+- Fix: recognize concatenated powerbank spelling, ignore a phone mention used only as a compatibility constraint, collapse duplicate clause boundaries, and route detected multi-category catalog queries through deterministic clause-by-clause retrieval before Gemini.
+- Additional ranking: product retrieval searches structured specifications, features, compatibility, warranty, advantages, and limitations as well as name/description. Battery-capacity answers use explicit `mAh` facts and disclose missing comparable data. Budget power-bank recommendations require a power-bank match and choose the lowest-priced match. TV/speaker “quality” requests use listed features but disclose when the catalog lacks a comparable quality score.
+- Verification: exact user wording passed the isolated API regression and returned Phones, Accessories, Televisions, Speakers, and Smartwatches with PowerBank Slim 10K, Aura Cinema 65, and Tempo Wave included. `test_ai_evaluation.py` passed 12/12; `test_ai_evaluation_100.py` passed 100/100; API smoke, Gemini contract, and expanded catalog tests passed. No external Gemini calls or production database changes were made.

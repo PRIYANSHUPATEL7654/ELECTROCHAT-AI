@@ -323,3 +323,33 @@ Gemini contract run failed because the mock client rejected http_options.
 The mock now verifies the timeout, single attempt and category prompt.
 No external model calls were made. These results measure deterministic routing
 and a mocked contract, not live Gemini accuracy.
+
+## Experiment 040 — Multi-category query with compatibility wording
+
+Reproduced the reported question requesting a battery-focused phone, low-range
+power bank, TV, speaker, and a watch that connects to phones. Initial parsing
+recognized phone, TV, speaker, watch, and the compatibility mention of phone;
+concatenated `powerbank` was not recognized. The duplicate anchor invalidated
+the clause split and let first-category retrieval answer only the phone part.
+
+Added the missing alias, suppressed compatibility-only phone mentions,
+collapsed duplicate clause boundaries, and routed recognized multi-category
+catalog requests through deterministic per-clause retrieval even when Gemini
+credentials are configured. Phone battery selection uses only stated mAh facts
+and discloses that not every listing provides comparable capacity data.
+Low-range power-bank requests filter to power banks and sort by ascending price.
+
+Result: the exact-question isolated API regression returned all five requested
+categories. Focused evaluation passed 12/12 and the wider deterministic suite
+passed 100/100. No live Gemini request was sent. These results verify routing
+and database grounding, not subjective audio quality, cross-phone compatibility,
+or real-world quality absent supporting catalog data.
+
+The first stricter assertion found two more ranking defects: token search let
+the word “power” admit a charger as a power-bank result, and the low-range sort
+selected the lowest relevance score first. Filtering now requires a power-bank
+name/description match, and ranking orders by relevance first then ascending
+price. Search text now includes specifications, features, compatibility,
+warranty, highlights, advantages, and limitations. After these fixes, the exact
+query returned PowerBank Slim 10K, Aura Cinema 65, and Tempo Wave among all five
+categories. API smoke, Gemini contract, and expanded catalog checks also passed.

@@ -155,6 +155,33 @@ def main() -> None:
             if not complex_multi_intent_ok:
                 failures.append("complex five-category request")
 
+            broad_product_request = client.post(
+                "/chat",
+                json={
+                    "message": (
+                        "now show me cheapest phone with largest battery, give me best "
+                        "powerbank in low range, also give me best quality tv and then "
+                        "also give me the best speaker in terms of hearing quality, "
+                        "also give me best watch which can connect to any phone"
+                    )
+                },
+            )
+            broad_body = broad_product_request.json()
+            broad_categories = {product["category"] for product in broad_body.get("products", [])}
+            broad_request_ok = (
+                broad_product_request.status_code == 200
+                and {"Phones", "Accessories", "Televisions", "Speakers", "Smartwatches"}.issubset(broad_categories)
+                and "largest stated capacity" in broad_body["answer"]
+                and "Aura Cinema 65" in {product["name"] for product in broad_body["products"]}
+                and "Tempo Wave" in {product["name"] for product in broad_body["products"]}
+                and "PowerBank Slim 10K" in {product["name"] for product in broad_body["products"]}
+                and "cannot verify that a watch connects to every phone" in broad_body["answer"]
+            )
+            print(f"EVAL five-category natural language request: {'PASS' if broad_request_ok else 'FAIL'}")
+            if not broad_request_ok:
+                print("EVAL_RESPONSE", repr(broad_body).encode("ascii", "backslashreplace").decode())
+                failures.append("five-category natural language request")
+
             explicit_category_follow_up = client.post("/conversations").json()
             first_cheapest = client.post(
                 "/chat",

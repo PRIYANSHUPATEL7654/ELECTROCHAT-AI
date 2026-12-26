@@ -114,6 +114,8 @@ CATEGORY_ALIASES = {
     "accessories": "Accessories",
     "power bank": "Accessories",
     "power banks": "Accessories",
+    "powerbank": "Accessories",
+    "powerbanks": "Accessories",
 }
 
 
@@ -126,6 +128,15 @@ CATEGORY_PATTERN = re.compile(
 def category_matches(message: str) -> list[re.Match]:
     matches = []
     for match in CATEGORY_PATTERN.finditer(message):
+        # Product compatibility is a constraint on the current item, not a
+        # second request. Example: "best watch that connects to any phone".
+        prefix = message[max(0, match.start() - 48):match.start()]
+        if CATEGORY_ALIASES[match.group().lower()] == "Phones" and re.search(
+            r"(?:connect(?:s|ed)?|compatible|works?)\s+(?:to|with)\s+(?:any|most|all)?\s*$",
+            prefix,
+            re.IGNORECASE,
+        ):
+            continue
         # A laptop with SSD storage is one request, whereas "laptop and SSD"
         # asks for two different products.
         if matches and CATEGORY_ALIASES[match.group().lower()] == "Storage":
@@ -207,6 +218,11 @@ def split_multi_intent_request(message: str) -> list[str]:
         else:
             starts.append(match.start())
 
+    # A descriptive category mention can share the same clause boundary as
+    # the requested product (e.g. "watch ... connects to any phone"). Keep
+    # the first product category for that clause and collapse duplicate starts.
+    starts = list(dict.fromkeys(starts))
+
     clauses: list[str] = []
     for index, start in enumerate(starts):
         end = starts[index + 1] if index + 1 < len(starts) else len(normalized)
@@ -216,7 +232,7 @@ def split_multi_intent_request(message: str) -> list[str]:
         if clause and detect_category(clause):
             clauses.append(clause)
 
-    return clauses if len(clauses) == len(matches) else [normalized]
+    return clauses if len(clauses) > 1 else [normalized]
 
 
 def explicitly_requests_conversation_context(message: str) -> bool:
@@ -277,6 +293,35 @@ def product_dict(product: Product) -> dict[str, Any]:
     }
 
 
+def product_search_text(product: Product | dict[str, Any]) -> str:
+    """Build a searchable view from every customer-facing catalog field."""
+    if isinstance(product, Product):
+        values = [
+            product.name,
+            product.description,
+            product.category,
+            product.brand or "",
+            product.model or "",
+            product.specifications or {},
+            product.features or [],
+            product.highlights or [],
+            product.compatibility or [],
+            product.advantages or [],
+            product.limitations or [],
+            product.warranty or "",
+        ]
+    else:
+        values = [
+            product.get(key, "")
+            for key in (
+                "name", "description", "category", "brand", "model",
+                "specifications", "features", "highlights", "compatibility",
+                "advantages", "limitations", "warranty",
+            )
+        ]
+    return " ".join(json.dumps(value, ensure_ascii=False) if isinstance(value, (dict, list)) else str(value) for value in values).lower()
+
+
 def search_products(
     db: Session,
     query: str = "",
@@ -308,11 +353,7 @@ def search_products(
     normalized_query = (query or "").lower().strip()
 
     def score(product: Product) -> int:
-        searchable_text = (
-            f"{product.name} "
-            f"{product.description} "
-            f"{product.category}"
-        ).lower()
+        searchable_text = product_search_text(product)
 
         token_score = sum(
             1 for word in words if word in searchable_text
@@ -698,6 +739,37 @@ def answer_with_fallback(
         )
     )
 
+    if (
+        category == "Phones"
+        and "battery" in normalized
+        and any(term in normalized for term in ("largest", "highest", "biggest", "most"))
+    ):
+        battery_candidates = search_products(db, category="Phones", limit=50)
+
+        def battery_capacity(product: dict[str, Any]) -> int:
+            searchable = " ".join(
+                [product["name"], product["description"]]
+                + [str(value) for value in product.get("specifications", {}).values()]
+            )
+            matches = re.findall(r"(\d[\d,]*)\s*mAh\b", searchable, flags=re.IGNORECASE)
+            return max((int(value.replace(",", "")) for value in matches), default=-1)
+
+        specified_batteries = [
+            product for product in battery_candidates if battery_capacity(product) >= 0
+        ]
+        if specified_batteries:
+            product = min(
+                specified_batteries,
+                key=lambda item: (-battery_capacity(item), item["price"]),
+            )
+            return (
+                f"Among phone listings with a numeric battery capacity, {product['name']} "
+                f"has the largest stated capacity at {battery_capacity(product):,}mAh and costs "
+                f"₹{product['price']:,.0f}. Other phone listings do not all include comparable "
+                "battery-capacity data, so the catalog cannot verify a store-wide maximum.",
+                [product["id"]],
+            )
+
     if detail_request:
         candidates = search_products(db, query=message, limit=1)
         if candidates:
@@ -803,19 +875,33 @@ def answer_with_fallback(
             elif any(term in normalized for term in ("gps", "fitness", "workout")):
                 inferred_category = "Smartwatches"
 
+        power_bank_request = category == "Accessories" and bool(
+            re.search(r"\bpower\s*banks?\b", normalized)
+        )
+        low_range_request = any(
+            phrase in normalized
+            for phrase in ("low range", "lower price", "lowest price", "cheapest", "budget", "affordable")
+        )
         recommendation_pool = search_products(
             db,
+            query="power bank" if power_bank_request else "",
             category=inferred_category,
             max_price=max_price,
             min_stock=1 if requires_stock else None,
             limit=6,
         )
+        if power_bank_request:
+            recommendation_pool = [
+                product for product in recommendation_pool
+                if re.search(
+                    r"\bpower\s*bank\b",
+                    product_search_text(product),
+                    re.IGNORECASE,
+                )
+            ]
 
         def recommendation_score(product: dict[str, Any]) -> tuple[int, list[str]]:
-            searchable = (
-                f"{product['name']} {product['description']} "
-                f"{product['category']} {' '.join(product.get('features', []))}"
-            ).lower()
+            searchable = product_search_text(product)
             score = 0
             reasons: list[str] = []
             if inferred_category and product["category"] == inferred_category:
@@ -838,6 +924,21 @@ def answer_with_fallback(
                 if term in normalized and term in searchable:
                     score += points
                     reasons.append(label)
+            intent_synonyms = {
+                "hearing": ("sound", "audio", "stereo", "balanced", "acoustic"),
+                "audio": ("sound", "stereo", "balanced", "acoustic"),
+                "sound": ("audio", "stereo", "balanced", "acoustic"),
+                "quality": ("oled", "qled", "4k", "hdr", "stereo", "balanced"),
+                "connect": ("bluetooth", "wifi", "wi-fi", "usb-c"),
+                "compatible": ("compatibility", "android", "ios", "bluetooth"),
+            }
+            matched_intent = []
+            for intent, synonyms in intent_synonyms.items():
+                if intent in normalized and any(term in searchable for term in synonyms):
+                    matched_intent.append(intent)
+            if matched_intent:
+                score += min(3, len(matched_intent) * 2)
+                reasons.append("matches listed product features")
             if product["stock"] > 0:
                 score += 1
                 reasons.append("currently available")
@@ -845,18 +946,34 @@ def answer_with_fallback(
 
         ranked = sorted(
             ((recommendation_score(product), product) for product in recommendation_pool),
-            key=lambda item: (item[0][0], item[1]["price"]),
-            reverse=True,
-        )[:3]
+            key=lambda item: (
+                -item[0][0],
+                item[1]["price"] if low_range_request else -item[1]["price"],
+            ),
+        )[:1 if low_range_request else 3]
         if ranked:
             lines = [
                 f"{index}. {product['name']} — ₹{product['price']:,.0f}. "
                 f"Why: {', '.join(reasons[:3])}."
                 for index, ((_, reasons), product) in enumerate(ranked, 1)
             ]
+            caveats = []
+            if any(term in normalized for term in ("quality", "hearing", "sound", "audio")):
+                caveats.append(
+                    "The catalog has no standardized sound or overall quality ratings, "
+                    "so these are grounded in listed features rather than a verified quality score."
+                )
+            if any(term in normalized for term in ("compatible", "connect", "works with")):
+                has_compatibility_data = any(product.get("compatibility") for _, product in ranked)
+                if not has_compatibility_data:
+                    caveats.append(
+                        "The catalog does not specify device compatibility for these listings; "
+                        "I cannot verify that a watch connects to every phone."
+                    )
             return (
-                "I ranked these live catalog options using your stated constraints. "
-                + " ".join(lines),
+                "I ranked these live catalog options using the available product details. "
+                + " ".join(lines)
+                + (" " + " ".join(caveats) if caveats else ""),
                 [product["id"] for (_, product) in ranked],
             )
 
@@ -951,6 +1068,12 @@ def answer_chat(
     message: str,
     context_message: str | None = None,
 ) -> tuple[str, list[int]]:
+
+    # Catalog multi-intent requests must be fulfilled clause by clause even
+    # when Gemini is configured. The model may otherwise choose only one of
+    # several valid search calls and silently omit the remaining categories.
+    if len(split_multi_intent_request(message)) > 1:
+        return answer_with_fallback(db, message)
 
     knowledge_hits = retrieve_documents(db, message, top_k=2)
     if knowledge_hits and any(term in message.lower() for term in ("manual", "guide", "warranty", "setup", "policy", "document", "troubleshoot")):
