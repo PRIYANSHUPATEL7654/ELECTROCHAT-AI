@@ -891,9 +891,10 @@ function StatCard({label, value, detail, tone}) {
 
 
 function Admin() {
-  const [key, setKey] = useState('')
-  const [authed, setAuthed] = useState(false)
-  const [checking, setChecking] = useState(false)
+  const [adminPassword, setAdminPassword] = useState('')
+  const [adminToken, setAdminToken] = useState(() => sessionStorage.getItem('adminToken') || '')
+  const [authed, setAuthed] = useState(() => Boolean(sessionStorage.getItem('adminToken')))
+  const [checking, setChecking] = useState(() => Boolean(sessionStorage.getItem('adminToken')))
   const [products, setProducts] = useState([])
   const [orders, setOrders] = useState([])
   const [auditEvents, setAuditEvents] = useState([])
@@ -909,7 +910,7 @@ function Admin() {
   const [loading, setLoading] = useState(false)
   const [orderActionId, setOrderActionId] = useState(null)
 
-  const headers = {'X-Admin-Key': key}
+  const headers = {Authorization: `Bearer ${adminToken}`}
 
   async function load() {
     setLoading(true)
@@ -931,7 +932,8 @@ function Admin() {
     } catch (err) {
       setError(err.message)
       setAuthed(false)
-      localStorage.removeItem('adminKey')
+      sessionStorage.removeItem('adminToken')
+      setAdminToken('')
 
     } finally {
       setLoading(false)
@@ -944,25 +946,33 @@ function Admin() {
     else setChecking(false)
   }, [authed])
 
-  function login(event) {
+  async function login(event) {
     event.preventDefault()
 
     setError('')
     setNotice('')
 
-    if (!key.trim()) {
-      setError('Enter the admin API key configured for this backend.')
-      return
+    try {
+      const result = await request('/auth/admin/login', {
+        method: 'POST',
+        body: JSON.stringify({password: adminPassword}),
+      })
+      sessionStorage.setItem('adminToken', result.access_token)
+      setAdminToken(result.access_token)
+      setAdminPassword('')
+      setAuthed(true)
+    } catch (err) {
+      setError(err.message)
     }
-
-    setAuthed(true)
   }
 
   function logout() {
     setAuthed(false)
     setProducts([])
     setOrders([])
-    setKey('')
+    setAdminPassword('')
+    setAdminToken('')
+    sessionStorage.removeItem('adminToken')
 
   }
 
@@ -1188,15 +1198,19 @@ function Admin() {
             Manage products, review customer orders, and keep fulfillment moving.
           </p>
 
-          <input
-            required
-            aria-label="Admin API key"
-            type="password"
-            value={key}
-            onChange={event => setKey(event.target.value)}
-            placeholder="Admin API key"
-            className="w-full rounded-xl border border-slate-200 px-4 py-3 outline-none focus:border-indigo-500"
-          />
+          <label className="block text-sm font-semibold text-slate-700">
+            Password
+            <input
+              required
+              autoComplete="current-password"
+              aria-label="Admin password"
+              type="password"
+              value={adminPassword}
+              onChange={event => setAdminPassword(event.target.value)}
+              placeholder="Enter your admin password"
+              className="mt-2 w-full rounded-xl border border-slate-200 px-4 py-3 outline-none focus:border-indigo-500"
+            />
+          </label>
 
           {error && (
             <p className="mt-3 rounded-xl bg-red-50 p-3 text-sm text-red-700">
@@ -1205,7 +1219,7 @@ function Admin() {
           )}
 
           <button className="mt-5 w-full rounded-xl bg-indigo-600 py-3 font-bold text-white transition hover:bg-indigo-700">
-            Open dashboard
+            Sign in to admin
           </button>
 
           <a

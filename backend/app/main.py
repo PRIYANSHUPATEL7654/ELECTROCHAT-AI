@@ -5,6 +5,7 @@ import time
 import uuid
 import zipfile
 import asyncio
+from functools import lru_cache
 
 from contextlib import asynccontextmanager
 from datetime import datetime, timezone
@@ -61,6 +62,7 @@ from .schemas import (
     ProductCreate,
     ProductRead,
     ProductUpdate,
+    AdminPasswordLoginRequest,
     LoginRequest,
     RegisterRequest,
     UserRead,
@@ -121,6 +123,7 @@ _rate_limit_buckets: dict[tuple[str, str], list[float]] = {}
 _rate_limited_paths = {
     "/chat",
     "/auth/login",
+    "/auth/admin/login",
     "/auth/register",
     "/auth/admin/token",
     "/knowledge/documents",
@@ -135,7 +138,8 @@ async def request_rate_limiter(request: Request, call_next):
         client = request.client.host if request.client else "unknown"
         bucket_key = (client, request.url.path)
         bucket = [timestamp for timestamp in _rate_limit_buckets.get(bucket_key, []) if now - timestamp < 60]
-        if len(bucket) >= settings.rate_limit_per_minute:
+        request_limit = min(settings.rate_limit_per_minute, 5) if request.url.path == "/auth/admin/login" else settings.rate_limit_per_minute
+        if len(bucket) >= request_limit:
             return JSONResponse(
                 status_code=429,
                 content={"detail": "Too many requests. Please retry shortly."},
@@ -455,6 +459,30 @@ def login(payload: LoginRequest, db: Session = Depends(get_db)):
     if not user or not verify_password(payload.password, user.password_hash):
         raise HTTPException(401, "Invalid email or password")
     return AuthResponse(access_token=create_access_token(user), user=user)
+
+
+@lru_cache(maxsize=1)
+def configured_admin_password_hash() -> str | None:
+    if not settings.admin_password:
+        return None
+    return hash_password(settings.admin_password)
+
+
+@app.post("/auth/admin/login")
+def admin_password_login(payload: AdminPasswordLoginRequest):
+    """Authenticate the dashboard with credentials kept in server environment."""
+    password_hash = configured_admin_password_hash()
+    password_ok = bool(password_hash) and verify_password(payload.password, password_hash)
+    if not password_ok:
+        if not password_hash:
+            raise HTTPException(503, "Admin password login is not configured on the server")
+        raise HTTPException(401, "Invalid admin password")
+    return {
+        "access_token": create_admin_access_token(),
+        "token_type": "bearer",
+        "role": "admin",
+        "expires_in_minutes": settings.auth_token_minutes,
+    }
 
 
 @app.post("/auth/admin/token", dependencies=[Depends(require_admin)])

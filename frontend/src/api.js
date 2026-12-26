@@ -48,22 +48,3 @@ export async function request(path, options = {}) {
     window.clearTimeout(timeout)
   }
 }
-
-export function updateOrderStatus(orderId, nextStatus, adminKey) {
-  return request(`/orders/${orderId}/status`, {
-    method: 'PATCH',
-    headers: {
-      'X-Admin-Key': adminKey,
-    },
-    body: JSON.stringify({status: nextStatus}),
-  })
-}
-
-export function deleteOrder(orderId, adminKey) {
-  return request(`/orders/${orderId}`, {
-    method: 'DELETE',
-    headers: {
-      'X-Admin-Key': adminKey,
-    },
-  })
-}

@@ -4,6 +4,7 @@ class Settings(BaseSettings):
     environment: str = "development"
     database_url: str = "sqlite:///./electronics_store.db"
     admin_api_key: str = "change-this-admin-key"
+    admin_password: str | None = None
     auth_secret: str = "local-development-auth-secret-change-me"
     auth_token_minutes: int = 60
     gemini_api_key: str | None = None

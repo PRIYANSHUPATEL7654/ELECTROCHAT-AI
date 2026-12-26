@@ -13,6 +13,9 @@ const requiredMarkers = [
   'aria-modal="true"',
   'aria-labelledby="account-dialog-title"',
   'aria-labelledby="order-dialog-title"',
+  'aria-label="Admin password"',
+  "request('/auth/admin/login'",
+  "Authorization: `Bearer ${adminToken}`",
 ]
 
 for (const marker of requiredMarkers) {

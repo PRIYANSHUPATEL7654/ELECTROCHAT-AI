@@ -13,6 +13,7 @@ def main() -> None:
         database = Path(directory) / "smoke.db"
         os.environ["DATABASE_URL"] = f"sqlite:///{database.as_posix()}"
         os.environ["ADMIN_API_KEY"] = "test-admin-key"
+        os.environ["ADMIN_PASSWORD"] = "test-admin-password-2026"
         os.environ["GEMINI_API_KEY"] = ""
 
         from fastapi.testclient import TestClient
@@ -176,6 +177,18 @@ def main() -> None:
                 "Authorization": f"Bearer {admin_token_response.json()['access_token']}"
             }
             admin_token_products = client.get("/orders", headers=admin_token_headers)
+            password_admin_login = client.post(
+                "/auth/admin/login",
+                json={"password": "test-admin-password-2026"},
+            )
+            wrong_admin_password = client.post(
+                "/auth/admin/login",
+                json={"password": "wrong-admin-password"},
+            )
+            password_admin_orders = client.get(
+                "/orders",
+                headers={"Authorization": f"Bearer {password_admin_login.json()['access_token']}"},
+            )
             auth_headers = {
                 "Authorization": f"Bearer {logged_in.json()['access_token']}"
             }
@@ -376,6 +389,10 @@ def main() -> None:
             assert admin_token_response.status_code == 200
             assert admin_token_response.json()["role"] == "admin"
             assert admin_token_products.status_code == 200
+            assert password_admin_login.status_code == 200
+            assert password_admin_login.json()["role"] == "admin"
+            assert wrong_admin_password.status_code == 401
+            assert password_admin_orders.status_code == 200
             assert cart_added.status_code == 200
             assert cart_read.status_code == 200 and len(cart_read.json()["items"]) == 1
             assert checkout_preview.status_code == 200

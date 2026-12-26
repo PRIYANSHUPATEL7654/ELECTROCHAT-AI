@@ -77,10 +77,10 @@ def create_access_token(user: User) -> str:
     return f"{encoded}.{_encode(signature)}"
 
 
-def create_admin_access_token() -> str:
+def create_admin_access_token(email: str = "admin") -> str:
     payload = {
         "sub": "admin",
-        "email": "admin",
+        "email": email,
         "role": "admin",
         "exp": int(time.time()) + settings.auth_token_minutes * 60,
     }

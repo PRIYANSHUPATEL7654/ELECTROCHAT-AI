@@ -353,3 +353,18 @@ price. Search text now includes specifications, features, compatibility,
 warranty, highlights, advantages, and limitations. After these fixes, the exact
 query returned PowerBank Slim 10K, Aura Cinema 65, and Tempo Wave among all five
 categories. API smoke, Gemini contract, and expanded catalog checks also passed.
+
+## Experiment 041 — Admin password login without browser API key
+
+Added a password-only admin login route and switched the `/admin` form from the
+API key to a password field. The configured password stays in backend environment
+configuration, is scrypt-hashed in process memory for verification, and is
+rate-limited to five attempts per minute. Success issues the existing short-lived
+admin bearer token; the UI stores it only in session storage and uses bearer auth
+for protected requests. API-key authorization remains available to scripts.
+
+Isolated API smoke verified valid password sign-in, wrong-password rejection,
+and authorized access to the protected orders route. No password value is
+recorded here, in source, or in the database. Render's `ADMIN_PASSWORD` secret
+still needs to be set by the account owner before hosted password login is
+available. No production setting or database was changed during this experiment.

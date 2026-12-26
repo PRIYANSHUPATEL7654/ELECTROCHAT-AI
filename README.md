@@ -80,13 +80,14 @@ electrochat-ai/
 | POST | `/orders` | No | Place an order |
 | GET | `/orders` | `X-Admin-Key` | View all orders |
 | POST | `/chat` | No | Ask the store assistant |
+| POST | `/auth/admin/login` | Email/password | Issue a short-lived admin role token |
 | POST | `/auth/admin/token` | `X-Admin-Key` | Issue a short-lived admin role token |
 | GET | `/notifications/events` | Admin | Inspect durable local outbox events |
 | POST | `/notifications/preview` | Admin | Preview pending events without sending them |
 
 ## Admin authentication
 
-The admin panel requires the backend API key configured in the private environment. Enter that value in the panel; no username/password is hardcoded in the client. Use a long random key and HTTPS for any public deployment.
+The admin panel signs in with `ADMIN_PASSWORD`, configured as a private backend environment variable. The password is checked server-side and the panel keeps only a short-lived bearer token in the browser session. Do not put the password in source control. `ADMIN_API_KEY` remains available for backend automation and API clients; the browser admin panel does not ask for it.
 
 ## Run locally
 
@@ -124,7 +125,7 @@ Open `http://localhost:8080`; the API is at `http://localhost:8000`.
 
 ## Render deployment
 
-The repository contains separate Docker services for the backend and frontend. Deploy the backend first, set `ADMIN_API_KEY`, copy its public URL, then deploy the frontend with `VITE_API_URL` set to that backend URL. Detailed Render instructions are in [DETAILED_STEPS.md](DETAILED_STEPS.md).
+The repository contains separate Docker services for the backend and frontend. Deploy the backend first, set private `ADMIN_API_KEY`, `ADMIN_PASSWORD`, and `AUTH_SECRET` values, copy its public URL, then deploy the frontend with `VITE_API_URL` set to that backend URL. Detailed Render instructions are in [DETAILED_STEPS.md](DETAILED_STEPS.md).
 
 SQLite is suitable for a student demo but is ephemeral on many hosting platforms. For production durability, set `DATABASE_URL` to a managed PostgreSQL connection string and configure production secrets, CORS, and rate limiting. The SQLAlchemy code is designed so the database URL can be changed without changing the API contract.
 

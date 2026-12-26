@@ -28,7 +28,7 @@ npm.cmd run dev -- --port 5174
 4. Select two products and open comparison.
 5. Open an order form and verify the demo-only warning.
 6. Open the customer account panel; guest shopping remains available.
-7. Open `/admin` and enter the private backend API key.
+7. Open `/admin` and sign in with the password configured in the backend's private `ADMIN_PASSWORD` environment variable.
 8. Review Products, Orders, Knowledge, Audit, and notification-event views.
 
 ## Verification commands
