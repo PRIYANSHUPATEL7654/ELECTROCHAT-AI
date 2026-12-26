@@ -191,6 +191,7 @@ export function Showroom({
   const [sort, sortBy] = useState('')
   const [savedOnly, filterSaved] = useState(false)
   const [slide, flip] = useState(0)
+  const [heroPaused, pauseHero] = useState(false)
   const [inChat, showChat] = useState(false)
   const panel = useRef(null)
   const matches = products.filter(
@@ -220,6 +221,13 @@ export function Showroom({
   useEffect(() => {
     panel.current?.scrollTo(0, 0)
   }, [query, category, sort, savedOnly])
+  useEffect(() => {
+    if (slides.length < 2 || modalOpen || inChat || heroPaused) return
+    const timer = window.setInterval(() => {
+      flip((currentSlide) => (currentSlide + 1) % slides.length)
+    }, 3000)
+    return () => window.clearInterval(timer)
+  }, [slides.length, modalOpen, inChat, heroPaused])
   const changeSlide = (n) => flip((slide + n + slides.length) % slides.length)
   return (
     <div className="showroom-app theme-emerald">
@@ -279,7 +287,16 @@ export function Showroom({
       <main className={'showroom ' + (inChat ? 'on-chat' : '')}>
         <section className="store-column" aria-label="Store">
           {!filtering && (
-            <div className={'hero slide-' + slide}>
+            <div
+              className={'hero slide-' + slide}
+              aria-label="Featured products"
+              onPointerEnter={() => pauseHero(true)}
+              onPointerLeave={() => pauseHero(false)}
+              onFocusCapture={() => pauseHero(true)}
+              onBlurCapture={(event) => {
+                if (!event.currentTarget.contains(event.relatedTarget)) pauseHero(false)
+              }}
+            >
               <div className="orbits" aria-hidden="true">
                 {Array.from({ length: 9 }, (_, i) => (
                   <i key={i} style={{ inset: i * 13 }} />

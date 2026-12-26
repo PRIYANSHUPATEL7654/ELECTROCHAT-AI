@@ -461,6 +461,12 @@ def login(payload: LoginRequest, db: Session = Depends(get_db)):
     return AuthResponse(access_token=create_access_token(user), user=user)
 
 
+@app.get("/auth/me", response_model=UserRead)
+def get_my_account(current_user: User = Depends(require_customer)):
+    """Return the signed-in customer's public account details."""
+    return current_user
+
+
 @lru_cache(maxsize=1)
 def configured_admin_password_hash() -> str | None:
     if not settings.admin_password:

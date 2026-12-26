@@ -368,3 +368,15 @@ and authorized access to the protected orders route. No password value is
 recorded here, in source, or in the database. Render's `ADMIN_PASSWORD` secret
 still needs to be set by the account owner before hosted password login is
 available. No production setting or database was changed during this experiment.
+# Experiment 042 — Account overview and customer order context (2026-12-26)
+
+- Goal: make the top-right account action show the signed-in user's account information and current order state.
+- Change: introduced `GET /auth/me` with customer-token authorization; the frontend combines this with the already-owned `/orders/me` response and displays account details, order counts, item lines, delivery address, totals, and statuses.
+- Privacy: profile response uses `UserRead` and does not include a password hash. Order reads remain filtered by the authenticated user ID.
+- Verification: backend API smoke passed, including authenticated profile fields; production frontend build and accessibility contract passed; browser showroom passed with one customer order and its profile/status details visible. A first backend invocation failed because Python's test-file entry point omitted the backend directory from `PYTHONPATH`; rerunning with `PYTHONPATH=.` passed. The first showroom run observed the second hero slide before asserting the initial emerald background, because the newly added timer had already advanced; the assertion was moved before the timer wait, and the full showroom run passed.
+
+# Experiment 043 — Timed featured-product rotation (2026-12-26)
+
+- Goal: automatically advance the featured product every three seconds.
+- Implementation: the hero advances through featured catalog entries on a three-second interval and pauses during pointer/keyboard interaction, modal use, or chat mode.
+- Verification: the browser showroom waited for and observed an automatic product change, then passed the existing six-viewport, order, account, and 3D viewer checks. No external calls or product data changes were made.

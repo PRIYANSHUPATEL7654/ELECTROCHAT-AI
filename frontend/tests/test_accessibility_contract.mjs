@@ -16,6 +16,10 @@ const requiredMarkers = [
   'aria-label="Admin password"',
   "request('/auth/admin/login'",
   "Authorization: `Bearer ${adminToken}`",
+  "request('/auth/me', {headers})",
+  'aria-label="Account information"',
+  'aria-labelledby="account-orders-title"',
+  'Order history',
 ]
 
 for (const marker of requiredMarkers) {

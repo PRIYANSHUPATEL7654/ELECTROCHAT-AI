@@ -188,3 +188,11 @@
 - Implementation: added password-only `/auth/admin/login`, backed by the server-only `ADMIN_PASSWORD` environment variable. Password verification uses scrypt, login is rate limited to five attempts per minute, and successful sign-in returns a short-lived admin bearer token. The admin UI keeps only that token in session storage and sends it on protected requests. `ADMIN_API_KEY` remains supported for non-browser automation.
 - Setup dependency: `ADMIN_PASSWORD` must be set in Render's backend secret environment before the new UI can sign in. It is intentionally not defaulted, stored in source control, or saved in the production database.
 - Verification: API smoke proves valid password login, wrong-password rejection, and access to protected orders with the returned token. Frontend build and admin-login accessibility contract pass. Existing API-key admin auth remains covered. No production environment variable or database was changed.
+# 2026-12-26 — Customer account overview
+
+- Added an authenticated `/auth/me` endpoint that returns only the current customer's public account fields.
+- Expanded the account modal to show account email, membership date, active status, total/in-progress/completed order counts, and each order's date, items, total, status, and delivery address.
+- Account details and orders are fetched together using the signed-in customer token. Existing ownership checks on `/orders/me` remain in force.
+- Added API, accessibility-contract, and showroom coverage for account and order details.
+- Added three-second featured-product rotation. Rotation pauses while the customer hovers or focuses the hero, opens a modal, or switches to chat.
+- Verification: isolated backend API smoke passed; frontend production build and accessibility contract passed; browser showroom passed across six viewport sizes, account/order details, and carousel rotation. Build retains the existing advisory that the 3D model chunk is 533.66 kB minified.

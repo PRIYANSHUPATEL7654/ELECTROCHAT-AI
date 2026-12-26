@@ -124,8 +124,9 @@ const activityMessages = [
 
 
 function AccountModal({close, token, onAuthenticated, onLogout}) {
-  const [mode, setMode] = useState(token ? 'orders' : 'login')
+  const [mode, setMode] = useState(token ? 'account' : 'login')
   const [form, setForm] = useState({email: '', password: ''})
+  const [account, setAccount] = useState(null)
   const [orders, setOrders] = useState([])
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
@@ -133,8 +134,12 @@ function AccountModal({close, token, onAuthenticated, onLogout}) {
   useEffect(() => {
     if (!token) return
     setBusy(true)
-    request('/orders/me', {headers: {Authorization: `Bearer ${token}`}})
-      .then(setOrders)
+    const headers = {Authorization: `Bearer ${token}`}
+    Promise.all([request('/auth/me', {headers}), request('/orders/me', {headers})])
+      .then(([accountDetails, accountOrders]) => {
+        setAccount(accountDetails)
+        setOrders(accountOrders)
+      })
       .catch(err => {
         if (err.status === 401) {
           localStorage.removeItem('customerToken')
@@ -158,7 +163,7 @@ function AccountModal({close, token, onAuthenticated, onLogout}) {
       })
       localStorage.setItem('customerToken', result.access_token)
       onAuthenticated(result.access_token)
-      setMode('orders')
+      setMode('account')
     } catch (err) {
       setError(err.message)
     } finally {
@@ -168,11 +173,11 @@ function AccountModal({close, token, onAuthenticated, onLogout}) {
 
   return (
     <div role="dialog" aria-modal="true" aria-labelledby="account-dialog-title" className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4">
-      <div className="w-full max-w-lg rounded-3xl bg-white p-6 shadow-2xl">
+      <div className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-3xl bg-white p-6 shadow-2xl">
         <div className="flex items-start justify-between">
           <div>
             <p className="text-sm font-bold text-indigo-600">CUSTOMER ACCOUNT</p>
-            <h2 id="account-dialog-title" className="mt-1 text-2xl font-bold">{token ? 'Your orders' : 'Sign in to ElectroChat AI'}</h2>
+            <h2 id="account-dialog-title" className="mt-1 text-2xl font-bold">{token ? 'My account' : 'Sign in to ElectroChat AI'}</h2>
           </div>
           <button onClick={close} className="text-2xl text-slate-400">×</button>
         </div>
@@ -188,7 +193,40 @@ function AccountModal({close, token, onAuthenticated, onLogout}) {
         ) : (
           <>
             {error && <p className="mt-4 rounded-lg bg-red-50 p-3 text-sm text-red-700">{error}</p>}
-            {busy ? <p className="mt-6 text-sm text-slate-500">Loading your orders...</p> : orders.length === 0 ? <p className="mt-6 rounded-2xl bg-slate-50 p-5 text-sm text-slate-500">No account orders yet. Your next signed-in checkout will appear here.</p> : <div className="mt-5 space-y-3">{orders.map(order => <article key={order.id} className="rounded-2xl border border-slate-200 p-4"><div className="flex items-center justify-between"><p className="font-bold">Order #{order.id}</p><span className="rounded-full bg-indigo-50 px-2 py-1 text-xs font-bold text-indigo-700">{order.status}</span></div><p className="mt-2 text-sm text-slate-600">{money(order.total_amount)} · {order.items.length} item{order.items.length === 1 ? '' : 's'}</p></article>)}</div>}
+            {busy ? <p className="mt-6 text-sm text-slate-500">Loading your account and orders...</p> : <>
+              <section aria-label="Account information" className="mt-5 rounded-2xl border border-emerald-100 bg-emerald-50/60 p-4">
+                <div className="flex flex-wrap items-start justify-between gap-3">
+                  <div>
+                    <p className="text-xs font-bold uppercase tracking-wide text-emerald-700">Account information</p>
+                    <p className="mt-2 font-bold text-slate-900">{account?.email || 'Customer account'}</p>
+                    <p className="mt-1 text-sm text-slate-600">Member since {account?.created_at ? dateTime(account.created_at) : '—'}</p>
+                  </div>
+                  <span className={'rounded-full px-3 py-1 text-xs font-bold '+(account?.is_active?'bg-emerald-100 text-emerald-800':'bg-slate-100 text-slate-600')}>
+                    {account?.is_active ? 'Active' : 'Unavailable'}
+                  </span>
+                </div>
+                <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-3">
+                  <div className="rounded-xl bg-white p-3"><p className="text-xs text-slate-500">Orders</p><p className="mt-1 text-lg font-bold">{orders.length}</p></div>
+                  <div className="rounded-xl bg-white p-3"><p className="text-xs text-slate-500">In progress</p><p className="mt-1 text-lg font-bold">{orders.filter(order => order.status !== 'completed').length}</p></div>
+                  <div className="rounded-xl bg-white p-3"><p className="text-xs text-slate-500">Completed</p><p className="mt-1 text-lg font-bold">{orders.filter(order => order.status === 'completed').length}</p></div>
+                </div>
+              </section>
+              <section aria-labelledby="account-orders-title" className="mt-6">
+                <div className="flex items-end justify-between gap-3">
+                  <div><p className="text-xs font-bold uppercase tracking-wide text-indigo-600">Order history</p><h3 id="account-orders-title" className="mt-1 text-lg font-bold">Your orders</h3></div>
+                  <p className="text-sm text-slate-500">{orders.length} total</p>
+                </div>
+                {orders.length === 0 ? <p className="mt-3 rounded-2xl bg-slate-50 p-5 text-sm text-slate-500">No account orders yet. Orders you place while signed in will appear here.</p> : <div className="mt-3 space-y-3">{orders.map(order => <article key={order.id} className="rounded-2xl border border-slate-200 p-4">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div><p className="font-bold">Order #{order.id}</p><p className="mt-1 text-xs text-slate-500">Placed {dateTime(order.created_at)}</p></div>
+                    <span className="rounded-full bg-indigo-50 px-3 py-1 text-xs font-bold capitalize text-indigo-700">{order.status}</span>
+                  </div>
+                  <div className="mt-3 divide-y divide-slate-100">{order.items.map(item => <div key={item.product_id} className="flex justify-between gap-4 py-2 text-sm"><span className="text-slate-700">{item.product_name} <span className="text-slate-500">× {item.quantity}</span></span><span className="shrink-0 font-semibold text-slate-800">{money(item.subtotal)}</span></div>)}</div>
+                  <div className="mt-2 flex justify-between border-t border-slate-100 pt-3 text-sm"><span className="font-semibold text-slate-600">Order total</span><span className="font-bold text-slate-900">{money(order.total_amount)}</span></div>
+                  <p className="mt-2 text-xs text-slate-500">Delivering to: {order.customer_address}</p>
+                </article>)}</div>}
+              </section>
+            </>}
             <button onClick={() => {localStorage.removeItem('customerToken'); onLogout(); close()}} className="mt-5 w-full rounded-xl border border-slate-200 py-3 text-sm font-bold text-slate-600">Sign out</button>
           </>
         )}

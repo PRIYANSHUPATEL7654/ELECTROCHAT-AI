@@ -192,6 +192,7 @@ def main() -> None:
             auth_headers = {
                 "Authorization": f"Bearer {logged_in.json()['access_token']}"
             }
+            account_info = client.get("/auth/me", headers=auth_headers)
             authenticated_conversation = client.post(
                 "/conversations",
                 headers=auth_headers,
@@ -385,6 +386,9 @@ def main() -> None:
             assert registered.status_code == 201
             assert logged_in.status_code == 200
             assert logged_in.json()["token_type"] == "bearer"
+            assert account_info.status_code == 200
+            assert account_info.json()["email"] == "customer@example.com"
+            assert account_info.json()["is_active"] is True
             assert rejected_login.status_code == 401
             assert admin_token_response.status_code == 200
             assert admin_token_response.json()["role"] == "admin"
