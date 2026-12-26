@@ -1,5 +1,7 @@
 export const API = import.meta.env.VITE_API_URL || 'http://localhost:8000'
-const DEFAULT_TIMEOUT_MS = Number(import.meta.env.VITE_API_TIMEOUT_MS || 15000)
+// Render free services can need more than 15 seconds to wake from a cold start.
+// Keep this configurable while giving the deployed storefront a 30-second budget.
+const DEFAULT_TIMEOUT_MS = Number(import.meta.env.VITE_API_TIMEOUT_MS || 30000)
 
 export async function request(path, options = {}) {
   const {

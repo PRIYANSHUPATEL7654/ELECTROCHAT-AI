@@ -711,14 +711,14 @@ function Storefront() {
   }
 
   return (
-    <div className="electro-shell min-h-screen overflow-x-hidden">
+    <div className="electro-shell min-h-screen overflow-x-hidden xl:h-screen xl:min-h-0 xl:overflow-hidden">
       <MotionBackdrop />
 
       <a href="#storefront-chat" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-lg focus:bg-white focus:px-4 focus:py-2 focus:text-indigo-700">
         Skip to chat
       </a>
 
-      <header className="relative z-10 mx-auto flex w-full max-w-[1680px] flex-wrap items-center justify-between gap-3 px-4 py-4 sm:px-6 lg:px-8">
+      <header className="relative z-10 mx-auto flex w-full max-w-[1680px] shrink-0 flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6 lg:px-8">
         <div className="flex min-w-0 items-center gap-3">
           <div className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl border border-white/20 bg-white/10 text-xl text-white shadow-lg shadow-indigo-950/30 backdrop-blur">
             ⚡
@@ -747,43 +747,43 @@ function Storefront() {
         </button>
       </header>
 
-      <main className="relative z-10 mx-auto grid w-full max-w-[1680px] gap-6 px-4 pb-8 sm:px-6 lg:px-8 xl:items-end xl:grid-cols-[minmax(460px,0.78fr)_minmax(640px,1.22fr)]">
+      <main className="relative z-10 mx-auto grid w-full max-w-[1680px] gap-6 px-4 pb-8 sm:px-6 lg:px-8 xl:h-[calc(100dvh-76px)] xl:min-h-0 xl:overflow-hidden xl:pb-4 xl:items-stretch xl:grid-cols-[minmax(460px,0.78fr)_minmax(640px,1.22fr)]">
 
-        <section className="min-w-0 flex flex-col justify-center py-4 lg:py-8 xl:pb-0">
-          <p className="mb-4 w-fit rounded-full border border-indigo-300/30 bg-indigo-400/15 px-3 py-1 text-sm font-semibold text-indigo-100 backdrop-blur">
+        <section className="min-w-0 flex min-h-0 flex-col justify-center py-4 lg:py-8 xl:h-full xl:overflow-hidden xl:py-2 xl:pb-0">
+          <p className="mb-3 w-fit rounded-full border border-indigo-300/30 bg-indigo-400/15 px-3 py-1 text-sm font-semibold text-indigo-100 backdrop-blur">
             LIVE PRODUCT Q&A + ORDERS
           </p>
 
-          <h1 className="max-w-3xl text-4xl font-bold leading-[1.02] tracking-tight text-white sm:text-5xl lg:text-6xl">
+          <h1 className="max-w-3xl text-4xl font-bold leading-[1.02] tracking-tight text-white sm:text-5xl lg:text-6xl xl:text-[clamp(3.25rem,5vw,4.75rem)]">
             Find your next{' '}
             <span className="text-indigo-600">
               favorite gadget.
             </span>
           </h1>
 
-          <p className="mt-6 max-w-2xl text-base leading-7 text-slate-300 sm:text-lg sm:leading-8">
+          <p className="mt-4 max-w-2xl text-base leading-7 text-slate-300 sm:text-lg sm:leading-8">
             Ask natural questions. Compare products, check real stock,
             and place an order without leaving the conversation.
           </p>
 
-          <div className="mt-8 grid grid-cols-3 gap-3 text-center">
-            <div className="rounded-2xl border border-white/10 bg-white/10 p-4 backdrop-blur">
+          <div className="mt-5 grid grid-cols-3 gap-3 text-center">
+            <div className="rounded-2xl border border-white/10 bg-white/10 p-3 backdrop-blur">
               <p className="text-2xl font-bold text-white">50</p>
               <p className="text-xs text-slate-300">products</p>
             </div>
 
-            <div className="rounded-2xl border border-white/10 bg-white/10 p-4 backdrop-blur">
+            <div className="rounded-2xl border border-white/10 bg-white/10 p-3 backdrop-blur">
               <p className="text-2xl font-bold text-white">24/7</p>
               <p className="text-xs text-slate-300">assistant</p>
             </div>
 
-            <div className="rounded-2xl border border-white/10 bg-white/10 p-4 backdrop-blur">
+            <div className="rounded-2xl border border-white/10 bg-white/10 p-3 backdrop-blur">
               <p className="text-2xl font-bold text-white">1 tap</p>
               <p className="text-xs text-slate-300">to order</p>
             </div>
           </div>
 
-          <div className="mt-8 min-w-0 rounded-3xl border border-white/15 bg-white/10 p-4 shadow-2xl shadow-indigo-950/20 backdrop-blur-xl">
+          <div className="mt-5 min-h-0 min-w-0 flex flex-1 flex-col overflow-hidden rounded-3xl border border-white/15 bg-white/10 p-4 shadow-2xl shadow-indigo-950/20 backdrop-blur-xl">
             <div className="mb-3 flex items-end justify-between gap-3">
               <div>
                 <p className="text-xs font-bold uppercase tracking-wider text-indigo-200">Full catalog</p>
@@ -797,7 +797,7 @@ function Storefront() {
             {catalogError ? (
               <p className="rounded-xl bg-red-50 p-3 text-sm text-red-600">Could not load the catalog: {catalogError}</p>
             ) : (
-              <div aria-label="All products" className="grid h-[420px] auto-rows-max content-start items-start gap-3 overflow-y-auto pr-1 sm:grid-cols-2">
+              <div aria-label="All products" className="grid h-[420px] auto-rows-max content-start items-start gap-3 overflow-y-auto pr-1 sm:grid-cols-2 xl:h-auto xl:min-h-0 xl:flex-1">
                 {catalogProducts.map(product => (
                   <ProductCard
                     key={product.id}
@@ -813,7 +813,7 @@ function Storefront() {
           </div>
         </section>
 
-        <section id="storefront-chat" aria-labelledby="assistant-heading" className="glass min-w-0 flex min-h-[620px] flex-col overflow-hidden rounded-[2rem] border border-white/15 shadow-2xl shadow-indigo-950/30 xl:h-[min(780px,calc(100vh-7rem))] xl:min-h-0 xl:max-h-[860px]">
+        <section id="storefront-chat" aria-labelledby="assistant-heading" className="glass min-w-0 flex min-h-[620px] flex-col overflow-hidden rounded-[2rem] border border-white/15 shadow-2xl shadow-indigo-950/30 xl:h-full xl:min-h-0 xl:max-h-none">
 
           {compareSelection.length > 0 && (
             <div className="border-b border-indigo-100 bg-indigo-50 px-5 py-3">

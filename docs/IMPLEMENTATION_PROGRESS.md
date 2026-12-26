@@ -72,7 +72,8 @@
 - Conversation security regression passed alongside the full API, AI, build, compile, and diff verification block.
 - Accessibility baseline added to the storefront: skip-to-chat navigation, labeled chat input, polite chat live region, semantic modal roles, modal titles, and labeled account/order fields.
 - Accessibility changes passed the frontend production build and did not affect the isolated API regression.
-- Client resilience added: API requests now have a configurable 15-second timeout with a clear timeout error, and a React error boundary provides a recoverable refresh screen for unexpected render failures.
+- Client resilience added: API requests now have a configurable 30-second default timeout for Render cold starts with a clear timeout error, and a React error boundary provides a recoverable refresh screen for unexpected render failures.
+- Desktop viewport layout refined: the storefront, hero, catalog and assistant now fit inside one viewport; only the catalog and chat content scroll internally.
 - Resilience verification passed: frontend production build, API smoke, Python compilation, and diff checks all passed.
 - Automation reliability added: low-stock monitoring now uses configurable bounded retries and backoff, records actual attempt counts, and preserves a durable failed job when all attempts are exhausted.
 - Automation retry tests passed for both recovery after transient failures and terminal failure after the configured attempt limit.

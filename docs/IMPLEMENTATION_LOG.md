@@ -58,6 +58,8 @@
 - Added a low-cost accessibility baseline to the storefront and modal workflows: keyboard skip navigation, screen-reader labels, live chat updates, and dialog semantics.
 - Rebuilt the frontend and reran the API smoke suite after the accessibility changes; both passed.
 - Added a configurable frontend request timeout (`VITE_API_TIMEOUT_MS`, default 15 seconds) and a top-level React error boundary with a refresh recovery action.
+- Increased the configurable frontend request timeout default to 30 seconds because the free Render service may need more than 15 seconds to wake from a cold start; `VITE_API_TIMEOUT_MS` still overrides it.
+- Reworked the desktop storefront into a fixed viewport frame: the page no longer scrolls vertically at desktop widths, while the catalog and chat history retain independent internal scrolling. The large hero layout remains visible within the browser height.
 - Added configurable automation retry policy (`AUTOMATION_MAX_ATTEMPTS`, default 3; zero-cost backoff configurable) to the low-stock monitor. Successful jobs record actual attempts, while exhausted failures remain durable and auditable.
 - Added `backend/tests/test_automation_retries.py` with transient-recovery and terminal-failure scenarios; both passed with the full API/AI/frontend regression.
 - Removed misleading hardcoded admin username/password guidance from the admin UI and changed API-key validation to constant-time comparison. Admin identity remains an explicit future limitation rather than being overstated as complete.

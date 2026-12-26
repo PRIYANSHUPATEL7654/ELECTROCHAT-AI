@@ -4,6 +4,10 @@
 @tailwind utilities;
 * { box-sizing: border-box; }
 body { margin: 0; min-width: 320px; background: #f8fafc; color: #0f172a; font-family: 'DM Sans', sans-serif; }
+
+@media (min-width: 1280px) {
+  html, body, #root { height: 100%; overflow: hidden; }
+}
 h1,h2,h3,button { font-family: 'Space Grotesk', sans-serif; }
 .glass { background: rgba(255,255,255,.78); backdrop-filter: blur(16px); color: #0f172a; }
 .electro-shell { position: relative; isolation: isolate; background: #07111f; color: #e2e8f0; }
