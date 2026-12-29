@@ -18,6 +18,7 @@ const port = previewMode ? 5188 : 5187
 const apiPort = previewMode ? 8198 : 8197
 const origin = 'http://127.0.0.1:' + port
 const api = 'http://127.0.0.1:' + apiPort
+const adminKey = randomUUID()
 const backend = spawn(
   python,
   [
@@ -39,7 +40,7 @@ const backend = spawn(
       ...process.env,
       DATABASE_URL: 'sqlite:///' + join(dir, 'catalog.db').replaceAll('\\', '/'),
       ENVIRONMENT: 'test',
-      ADMIN_API_KEY: randomUUID(),
+      ADMIN_API_KEY: adminKey,
       AUTH_SECRET: randomUUID(),
       CORS_ALLOWED_ORIGINS: origin,
       GEMINI_API_KEY: '',
@@ -68,7 +69,7 @@ try {
   if (previewMode) {
     console.log('Isolated preview ready', origin, products.length, 'products')
     await Promise.race([closed, once(process, 'SIGINT'), once(process, 'SIGTERM')])
-  } else await checkShowroom()
+  } else await checkShowroom(products)
 } finally {
   backend.kill()
   await closed
@@ -77,7 +78,7 @@ try {
   await rm(dir, { recursive: true, force: true })
 }
 
-async function checkShowroom() {
+async function checkShowroom(products) {
   await mkdir('dist', { recursive: true })
   browser = await chromium.launch({ channel: 'chrome', args: ['--enable-unsafe-swiftshader'] })
   const page = await browser.newPage({ viewport: { width: 1440, height: 820 } })
@@ -91,6 +92,18 @@ async function checkShowroom() {
     [origin, api].includes(new URL(r.request().url()).origin) ? r.continue() : r.abort(),
   )
   await page.goto(origin)
+  await page.getByText('Live', { exact: true }).waitFor()
+  const liveTarget = products[0]
+  const liveStock = liveTarget.stock + 1
+  const liveUpdate = await fetch(`${api}/products/${liveTarget.id}`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', 'X-Admin-Key': adminKey },
+    body: JSON.stringify({ stock: liveStock }),
+  })
+  assert.equal(liveUpdate.status, 200)
+  const liveCard = page.locator('.sku').filter({ hasText: liveTarget.name }).first()
+  await liveCard.getByText(`${liveStock} in stock`, { exact: true }).waitFor()
+  console.log('PASS: open storefront receives a committed catalog update without reload')
   const button = (name) => page.getByRole('button', { name, exact: true })
   const catalog = page.locator('.inventory')
   const preview = async (name) => page.screenshot({ path: 'dist/' + name + '.png' })

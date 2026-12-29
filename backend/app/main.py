@@ -1,6 +1,7 @@
 
 import logging
 import hmac
+import json
 import time
 import uuid
 import zipfile
@@ -21,7 +22,7 @@ from fastapi import (
     status,
 )
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, StreamingResponse
 
 from sqlalchemy import case, or_, select, text
 from sqlalchemy.exc import SQLAlchemyError
@@ -388,6 +389,75 @@ def health():
     }
 
 
+def _latest_outbox_id() -> int:
+    with SessionLocal() as db:
+        latest = db.scalar(select(OutboxEvent.id).order_by(OutboxEvent.id.desc()).limit(1))
+        return int(latest or 0)
+
+
+def _outbox_changes(after_id: int) -> list[tuple[int, str]]:
+    with SessionLocal() as db:
+        rows = db.execute(
+            select(OutboxEvent.id, OutboxEvent.event_type)
+            .where(OutboxEvent.id > after_id)
+            .order_by(OutboxEvent.id)
+            .limit(100)
+        ).all()
+        return [(int(event_id), str(event_type)) for event_id, event_type in rows]
+
+
+@app.get("/events")
+async def store_events(request: Request):
+    """Stream non-sensitive change signals backed by the shared SQL outbox."""
+    last_event_id = request.headers.get("last-event-id", "")
+    if last_event_id.isdecimal():
+        cursor = int(last_event_id)
+    else:
+        cursor = await asyncio.to_thread(_latest_outbox_id)
+
+    async def stream():
+        nonlocal cursor
+        last_heartbeat = time.monotonic()
+        # The ready event lets clients resync once the stream is established,
+        # closing the small race between their initial HTTP read and subscription.
+        yield f"id: {cursor}\nevent: ready\ndata: {{}}\n\n"
+        while not await request.is_disconnected():
+            rows = await asyncio.to_thread(_outbox_changes, cursor)
+            if rows:
+                for event_id, event_type in rows:
+                    cursor = event_id
+                    if event_type.startswith("product."):
+                        change = {"catalog": True, "orders": False}
+                    elif event_type.startswith("order."):
+                        # Ordering changes inventory as well as the order list.
+                        change = {"catalog": True, "orders": True}
+                    else:
+                        # Advance the resume cursor without broadcasting unrelated
+                        # job, notification, or audit payloads.
+                        yield f"id: {cursor}\n\n"
+                        continue
+                    yield (
+                        f"id: {cursor}\nevent: store_changed\n"
+                        f"data: {json.dumps(change, separators=(',', ':'))}\n\n"
+                    )
+                continue
+
+            if time.monotonic() - last_heartbeat >= 15:
+                yield ": keep-alive\n\n"
+                last_heartbeat = time.monotonic()
+            await asyncio.sleep(1)
+
+    return StreamingResponse(
+        stream(),
+        media_type="text/event-stream",
+        headers={
+            "Cache-Control": "no-cache, no-transform",
+            "Connection": "keep-alive",
+            "X-Accel-Buffering": "no",
+        },
+    )
+
+
 @app.get("/ready")
 def readiness(db: Session = Depends(get_db)):
     try:
@@ -680,6 +750,12 @@ def create_product(
 
     db.add(product)
     db.flush()
+    enqueue_event(
+        db,
+        event_type="product.created",
+        aggregate_type="product",
+        aggregate_id=product.id,
+    )
     record_audit(db, actor="admin", action="product_create", resource_type="product", resource_id=product.id, details={"name": product.name})
     db.commit()
     db.refresh(product)
@@ -705,6 +781,12 @@ def update_product(
     for key, value in product_payload(payload).items():
         setattr(product, key, value)
 
+    enqueue_event(
+        db,
+        event_type="product.updated",
+        aggregate_type="product",
+        aggregate_id=product.id,
+    )
     record_audit(db, actor="admin", action="product_update", resource_type="product", resource_id=product.id, details={"fields": list(product_payload(payload).keys())})
     db.commit()
     db.refresh(product)
@@ -725,6 +807,12 @@ def delete_product(
     if not product:
         raise HTTPException(404, "Product not found")
 
+    enqueue_event(
+        db,
+        event_type="product.deleted",
+        aggregate_type="product",
+        aggregate_id=product.id,
+    )
     record_audit(db, actor="admin", action="product_delete", resource_type="product", resource_id=product.id, details={"name": product.name})
     db.delete(product)
     db.commit()

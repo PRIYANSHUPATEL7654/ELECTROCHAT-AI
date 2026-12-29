@@ -386,3 +386,12 @@ available. No production setting or database was changed during this experiment.
 - Change: retain one viewer/renderer and call its existing scene update path for each featured product.
 - Measurement: production build passed; isolated showroom browser test passed. The same canvas element remained mounted after automatic carousel advance, and the three-second rotation check passed. This verifies renderer reuse in the tested browser environment; it is not a benchmark of every GPU/browser combination.
 
+# Experiment 045 — Live data refresh without changing assistant behavior (2026-12-27)
+
+- Goal: keep catalog, account orders, and admin tables current across open tabs while preserving the existing AI response behavior.
+- Implementation: API writes append product/order invalidation records to the existing transactional SQL outbox. A standard server-sent event stream polls that shared outbox at one-second intervals and sends only generic change flags. The frontend then refetches authoritative data through the existing REST API. It does not pass event payloads or historical chat results into the assistant.
+- Unchanged AI components: `answer_chat`, Gemini request/tool contract, deterministic multi-intent routing, retrieval, and conversation-context rules were not edited.
+- Verification: actual stream iterator test observed a committed product update; isolated API smoke passed; assistant evaluations stayed 12/12 and 100/100; frontend build, accessibility and payment-safety contracts passed; showroom browser flow passed at six viewport sizes, including account/order placement and featured viewer rotation.
+- Failed attempts retained: an invocation first pointed to a nonexistent root venv; the correct backend venv requires `PYTHONPATH=.`. Starlette's in-process `TestClient.stream` buffers the indefinite event body, so the streaming test hung; direct iteration of the route's streaming response now verifies the event and closes the generator. First cleanup left SQLite open until the stream generator closed; explicit close and engine disposal made cleanup pass.
+- Results/limits: deterministic assistant scores remained 100% on the existing 12-case and 100-case suites; this is regression evidence, not a claim that all possible questions are correct. Live data usually propagates within about one second after a supported API write; direct SQL writes, disconnected clients before reconnect, and host/database delays are outside that guarantee. No external model call or paid realtime provider was used.
+

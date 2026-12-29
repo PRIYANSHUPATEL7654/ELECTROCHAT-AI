@@ -6,7 +6,7 @@ import './store.css'
 import {ArrowUp, ArrowUpRight, Laptop, Headphones, Smartphone, Sparkles} from 'lucide-react'
 import {Showroom, Card, categories} from './Showroom'
 import {Viewer, assistant, poster} from './Viewer'
-import {request} from './api'
+import {API, request} from './api'
 
 const money = value => `₹${Number(value).toLocaleString('en-IN')}`
 
@@ -70,6 +70,39 @@ class AppErrorBoundary extends React.Component {
   }
 }
 
+function useStoreEvents(onChange, enabled = true) {
+  const handler = useRef(onChange)
+  handler.current = onChange
+  const [status, setStatus] = useState(enabled ? 'connecting' : 'offline')
+
+  useEffect(() => {
+    if (!enabled || typeof EventSource === 'undefined') {
+      setStatus('offline')
+      return
+    }
+
+    let connectedBefore = false
+    const stream = new EventSource(`${API}/events`)
+    stream.addEventListener('ready', () => {
+      handler.current({ready: true, reconnected: connectedBefore})
+      connectedBefore = true
+      setStatus('live')
+    })
+    stream.addEventListener('store_changed', event => {
+      try {
+        handler.current(JSON.parse(event.data))
+      } catch {
+        // Ignore malformed hints; normal API reads remain the source of truth.
+      }
+    })
+    stream.onerror = () => setStatus('reconnecting')
+
+    return () => stream.close()
+  }, [enabled])
+
+  return status
+}
+
 const emptyProduct = {
   name: '',
   description: '',
@@ -123,7 +156,7 @@ const activityMessages = [
 ]
 
 
-function AccountModal({close, token, onAuthenticated, onLogout}) {
+function AccountModal({close, token, onAuthenticated, onLogout, refreshSignal}) {
   const [mode, setMode] = useState(token ? 'account' : 'login')
   const [form, setForm] = useState({email: '', password: ''})
   const [account, setAccount] = useState(null)
@@ -150,7 +183,7 @@ function AccountModal({close, token, onAuthenticated, onLogout}) {
         setError(err.message)
       })
       .finally(() => setBusy(false))
-  }, [token])
+  }, [token, refreshSignal])
 
   async function submit(event) {
     event.preventDefault()
@@ -476,10 +509,35 @@ function Storefront() {
   const [catalogProducts, setCatalogProducts] = useState([])
   const [catalogLoading, setCatalogLoading] = useState(true)
   const [catalogError, setCatalogError] = useState('')
+  const [accountRefresh, setAccountRefresh] = useState(0)
 
   const messagesEndRef = useRef(null)
   const messagesPanelRef = useRef(null)
   const busyRef = useRef(false)
+  const catalogRead = useRef(0)
+
+  function refreshCatalog() {
+    const readId = ++catalogRead.current
+    request('/products?limit=200')
+      .then(result => {
+        if (readId !== catalogRead.current) return
+        setCatalogProducts(Array.isArray(result) ? result : result.products || [])
+        setCatalogError('')
+      })
+      .catch(error => {
+        if (readId === catalogRead.current) setCatalogError(error.message)
+      })
+      .finally(() => {
+        if (readId === catalogRead.current) setCatalogLoading(false)
+      })
+  }
+
+  const realtimeStatus = useStoreEvents(change => {
+    if (change.ready || change.catalog) refreshCatalog()
+    if ((change.ready || change.orders) && authToken) {
+      setAccountRefresh(previous => previous + 1)
+    }
+  })
 
   function requestOrder(product) {
     if (!authToken) {
@@ -529,22 +587,8 @@ function Storefront() {
   }, [busy])
 
   useEffect(() => {
-    let active = true
-
-    request('/products?limit=200')
-      .then(result => {
-        if (active) setCatalogProducts(Array.isArray(result) ? result : result.products || [])
-      })
-      .catch(error => {
-        if (active) setCatalogError(error.message)
-      })
-      .finally(() => {
-        if (active) setCatalogLoading(false)
-      })
-
-    return () => {
-      active = false
-    }
+    refreshCatalog()
+    return () => { catalogRead.current += 1 }
   }, [])
 
   async function send(text = input) {
@@ -701,7 +745,15 @@ function Storefront() {
         chat={<section id="storefront-chat" tabIndex={-1} aria-labelledby="assistant-heading" className="desk">
           <div className="desk-head">
             <Sparkles/><h2 id="assistant-heading">AI assistant</h2>
-            <span className={catalogError?'offline':''}>{catalogError?'Offline':catalogLoading?'Connecting':'Online'}</span>
+            <span className={catalogError || realtimeStatus === 'offline' ? 'offline' : ''}>
+              {catalogError || realtimeStatus === 'offline'
+                ? 'Offline'
+                : catalogLoading
+                ? 'Connecting'
+                : realtimeStatus === 'live'
+                ? 'Live'
+                : 'Reconnecting'}
+            </span>
           </div>
           <div ref={messagesPanelRef} aria-live="polite" aria-label="Chat messages" className={'messages '+(welcome?'welcome':'space-y-5')}>
             {welcome&&<>
@@ -831,6 +883,7 @@ function Storefront() {
           close={() => setAccountOpen(false)}
           onAuthenticated={handleAuthenticated}
           onLogout={() => setAuthToken('')}
+          refreshSignal={accountRefresh}
         />
       )}
 
@@ -949,10 +1002,12 @@ function Admin() {
   const [orderActionId, setOrderActionId] = useState(null)
 
   const headers = {Authorization: `Bearer ${adminToken}`}
+  const adminRead = useRef(0)
 
-  async function load() {
+  async function load(initial = false) {
+    const readId = ++adminRead.current
     setLoading(true)
-    setChecking(true)
+    if (initial) setChecking(true)
     setError('')
 
     try {
@@ -962,25 +1017,33 @@ function Admin() {
         request('/audit/events?limit=50', {headers}),
       ])
 
+      if (readId !== adminRead.current) return
       setProducts(productData)
       setOrders(orderData)
       setAuditEvents(auditData)
       setAuthed(true)
 
     } catch (err) {
+      if (readId !== adminRead.current) return
       setError(err.message)
       setAuthed(false)
       sessionStorage.removeItem('adminToken')
       setAdminToken('')
 
     } finally {
-      setLoading(false)
-      setChecking(false)
+      if (readId === adminRead.current) {
+        setLoading(false)
+        if (initial) setChecking(false)
+      }
     }
   }
 
+  const realtimeStatus = useStoreEvents(change => {
+    if (change.catalog || change.orders || change.reconnected) load()
+  }, authed)
+
   useEffect(() => {
-    if (authed) load()
+    if (authed) load(true)
     else setChecking(false)
   }, [authed])
 
@@ -1005,6 +1068,7 @@ function Admin() {
   }
 
   function logout() {
+    adminRead.current += 1
     setAuthed(false)
     setProducts([])
     setOrders([])
@@ -1305,12 +1369,12 @@ function Admin() {
 
           <div className="flex items-center gap-3">
             <span className="hidden items-center gap-2 rounded-full bg-emerald-400/10 px-3 py-2 text-xs font-semibold text-emerald-300 sm:flex">
-              <span className="h-2 w-2 rounded-full bg-emerald-400" />
-              API connected
+              <span className={`h-2 w-2 rounded-full ${realtimeStatus === 'live' ? 'bg-emerald-400' : 'bg-amber-400'}`} />
+              {realtimeStatus === 'live' ? 'Live updates' : realtimeStatus === 'offline' ? 'Updates offline' : 'Reconnecting'}
             </span>
 
             <button
-              onClick={load}
+              onClick={() => load()}
               className="rounded-xl border border-slate-700 px-3 py-2 text-sm font-semibold transition hover:bg-slate-800"
             >
               ↻ Refresh
